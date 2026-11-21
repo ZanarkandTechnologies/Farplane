@@ -239,7 +239,7 @@ def validate_turn_mode_contract(root: Path) -> list[str]:
     required = (
         "Classify by requested outcome and task continuity",
         "unfinished requested work",
-        "for mixed intent, repair the safe same-scope miss before explaining it",
+        "for mixed intent, answer first, then repair the safe same-scope miss",
         "question grammar",
         "State the blocker, substitute evidence, risk, and recovery path",
     )

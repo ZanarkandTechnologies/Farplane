@@ -50,7 +50,7 @@ GLOBAL_AGENTS_TEXT = """\
 
 - Classify by requested outcome and task continuity.
 - A question about unfinished requested work is a correction.
-- For mixed intent, repair the safe same-scope miss before explaining it.
+- For mixed intent, answer first, then repair the safe same-scope miss.
 - Question grammar alone does not decide the mode.
 - State the blocker, substitute evidence, risk, and recovery path.
 - Evaluate the premise before agreeing.
