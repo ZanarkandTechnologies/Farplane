@@ -110,7 +110,8 @@ def spec_gate(payload: dict) -> dict | None:
                 call = json.dumps(part.get("input"))
                 if OWNER_DOC.search(call):
                     return None
-                committed = committed or bool(COMMITS.search(call))
+                # A research note in the shared notes repo is not a code change (17 Nov).
+                committed = committed or bool(COMMITS.search(call) and ".farplane/memory" not in call)
     return {"decision": "block", "reason": SPEC_NUDGE} if committed else None
 
 

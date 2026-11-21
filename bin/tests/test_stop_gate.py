@@ -485,6 +485,7 @@ class EntrypointTests(unittest.TestCase):
         self.assertIsNone(self.spec_result(rows + [hook(stop_gate.SPEC_NUDGE)]))
         self.assertIsNone(self.spec_result([human("fix it"), bash("npm test")]))
         self.assertIsNone(self.spec_result([commit, human("thanks")]))
+        self.assertIsNone(self.spec_result([human("note it"), bash("cd ~/.farplane/memory && git commit -m n")]))
         self.assertEqual(stop_gate.gate_name(stop_gate.SPEC_NUDGE), "spec")
 
     def test_notes_a_reset_would_cut_get_one_trim_ask(self):

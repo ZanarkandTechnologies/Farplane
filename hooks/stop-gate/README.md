@@ -15,7 +15,7 @@ turns were sent back twice or more, because each check took its own round.
 
 | Check | Default | Runs when |
 | --- | --- | --- |
-| Spec line | On | A turn committed and touched no owner document; one ask per turn |
+| Spec line | On | A turn committed code and touched no owner document; one ask per turn. Commits in `~/.farplane/memory` (research notes) do not count |
 | Notes size | On | The thread notes would be cut at the next context reset; one ask per turn |
 | Continuation (keep-working push) | On, asleep only | The evidence switch (`hooks/evidence-mode/evidence.py`) says asleep; one push per user turn. Awake, the operator is there to say "continue" |
 | Length | Off | Only when `FARPLANE_STOP_CHECKS` names `length` |
