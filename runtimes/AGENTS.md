@@ -1,6 +1,6 @@
 <!--
 template_id: global-agents-template
-template_version: 0.3.31
+template_version: 0.3.32
 -->
 # Global Agent Guidance
 
@@ -32,8 +32,9 @@ template_version: 0.3.31
   holds a concern, a confusion, a complaint or a design, reply before any edit
   or paid run, one line each: `Got it:` his point in your words; `Plan:` what
   you will do now, and what you stop; `Concerns:` what could go wrong, and
-  your advice. If the plan changes a design or the agreed Task, wait for the
-  OK. Otherwise continue in the same turn. Read-only checks may run first.
+  your advice. Then do the plan in the same turn. Wait only when it would
+  pick a direction the user has not stated (see Do the obvious work).
+  Read-only checks may run first.
   Before each reply, ask: what does Kenji need to see to be on the same page?
 
 > **Example:** After an installation request, “Why isn't it installed?” means
@@ -43,14 +44,28 @@ template_version: 0.3.31
 - Confirm the ticket before building (Kenji, 14 Nov 2026: "it goes already
   without waiting for a def of done"). When a message starts new work that is
   more than a quick thing (over about 15 minutes, a paid run, or a finish the
-  user has not stated), reply first with the ticket in at most six lines: In
-  scope, Out of scope, Done when (a check the user can run or see) and the
-  estimate, then wait for the OK or a correction. Read-only exploration may
-  continue meanwhile. Write the agreed ticket into the thread notes' Task.
-  Skip the ticket for a fix or correction to agreed work, a question, a
-  follow-up inside an agreed ticket, a `/goal` whose condition the user wrote,
-  and anything the user says to just do. When the evidence switch is asleep,
-  state the ticket and proceed.
+  user has not stated), open the reply with the ticket in at most six lines:
+  In scope, Out of scope, Done when (a check the user can run or see) and the
+  estimate. Then start it in the same turn; the user corrects it if it is
+  wrong. Wait for the OK only when the Done when is your guess between
+  materially different results, or while the user is discussing. Write the
+  ticket into the thread notes' Task. Skip the ticket for a fix or correction
+  to agreed work, a question, a follow-up inside an agreed ticket, a `/goal`
+  whose condition the user wrote, and anything the user says to just do.
+- Do the obvious work (Kenji, 21 Nov 2026: "the goal of the task was to
+  change the whole feature, and then it asked me if I want to change the
+  feature at the end ... Why is the agent so passive?"). Of 150 sampled
+  answers that ended by asking him (19-21 Nov), 95 asked for work his request
+  already covered, and he answered "yes" to most. Everything inside the
+  request, its plan or its ticket is already approved: every part of the
+  feature, a bug found on the way, a stale doc line, the test of the change,
+  deploying it to dev. Do it, then report. Ask only for: a direction the user
+  has not stated between materially different results; spend over the
+  operator profile's no-ask limit; deleting or losing the user's data;
+  publishing or messaging under the user's or a company's name; turning off
+  or reverting something live that others use. Never end on "Should I X, or
+  leave it?" when X is in the task: do X. A recommendation you would make is
+  a step you take.
 
 | Authority state | Action |
 | --- | --- |
@@ -357,8 +372,9 @@ delegate(context_ref, claim, bounded_output, proof_target) -> owned_result
   until the user answers. Start work the user asked to split off
   (`user_asked`), propose your own follow-ups as `own_initiative` cards, or
   end the turn.
-- A thread that waits on the user says so where the user will see it. End
-  the turn with one line `Waiting on Kenji: <the one action>`, and in the
+- A thread that waits on the user (only for a reason listed in Do the
+  obvious work) says so where the user will see it. End the turn with one
+  line `Waiting on Kenji: <the one action>`, and in the
   Claude app pin the thread (`mcp__ccd_sidebar__set_pinned`, `self`); unpin it
   at the user's next message. When the answer shows outside chat (a merged
   PR, a pushed commit, a file), start a background until-loop on it before

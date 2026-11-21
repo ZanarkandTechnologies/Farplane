@@ -87,6 +87,33 @@ three, one GPU, a cached image, a free local run before a paid one.
 Persistence means more small tries, each with a named cause, never a bigger
 budget.
 
+## 8. Propose bets as one table, and score your odds
+
+Kenji, 21 Nov 2026: "predict the expected outcomes ... make it easy for me to
+decide ... youre not giving me a lot of tradeoff information and i have to
+piece them myself". Every proposal of two or more experiments is one table,
+one column per bet:
+
+| Row | What it holds |
+| --- | --- |
+| Unlocks | the map part and the product measure it moves |
+| Predicted | the number you expect, and your odds of being right (e.g. "tie within 5 F10, 70%") |
+| Why | the evidence behind the prediction, with its date |
+| Cost | dollars and hours |
+| If yes / if no | what changes next in each case; a bet where both answers change nothing is cut |
+| Risk | what could make the result misleading (setup, truth, noise) |
+
+Under the table: three lines on why this order (the result that changes the
+next decision most goes first), the main tradeoff, and the least-sure
+prediction. Ranking bets is more reliable than predicting their scores, so the
+order matters more than the numbers.
+
+Then run the first bet; the table is a report, not a request for approval
+(global rule: Do the obvious work). Log each bet before it runs in the
+project's `~/.farplane/memory/projects/<project>/bets.md`: date, bet,
+prediction, odds, then the result and hit or miss when it lands. Every 10
+scored bets, state how often each odds band came true ("70% calls: 4 of 7").
+
 ## Sources
 
 - Karpathy, [A Recipe for Training Neural Networks](https://karpathy.github.io/2019/04/25/recipe/):
@@ -94,3 +121,9 @@ budget.
   look at what enters the network.
 - Hamming, [You and Your Research](https://www.cs.virginia.edu/~robins/YouAndYourResearch.html):
   a problem is important when you have a reasonable attack on it.
+- DARPA, [Heilmeier catechism](https://www.darpa.mil/work-with-us/heilmeier-catechism):
+  what, what is new, what changes if it works, cost, risk, how you will know.
+- Research-taste benchmarks ([rTaste](https://arxiv.org/pdf/2610.40488),
+  [TasteVal](https://arxiv.org/pdf/2610.06824)): ranking candidate experiments
+  beats predicting their scores; pick the one whose result changes the next
+  decision most.
