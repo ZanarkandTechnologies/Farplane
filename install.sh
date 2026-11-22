@@ -15,6 +15,7 @@ Usage:
   bash install.sh --skills-only --search QUERY [--target TARGET_DIR]
   bash install.sh --skills-only --skills skill-a,skill-b [--target TARGET_DIR]
   bash install.sh --runtime claude [--target TARGET_DIR]
+  bash install.sh --runtime antigravity [--target TARGET_DIR]
 
 Full install installs the Farplane harness, renders skills, and renders config.toml.
 Skills-only mode renders selected skills without rendering config.toml.
@@ -22,9 +23,12 @@ Skills-only mode renders selected skills without rendering config.toml.
 Claude runtime installs skills, a local "farplane" plugin (hooks + subagents),
 and a CLAUDE.md import of the global contract. It never renders config.toml.
 
+Antigravity runtime installs the global contract (AGENTS.md) and a curated core
+set of skills into ~/.gemini/config (respecting the 24 KB per-file rule cap).
+
 Options:
-  --runtime NAME        codex (default) or claude.
-  --target DIR          Runtime home target. Defaults to ~/.codex or ~/.claude.
+  --runtime NAME        codex (default), claude, or antigravity.
+  --target DIR          Runtime home target. Defaults to ~/.codex, ~/.claude, or ~/.gemini/config.
   --skills-only         Use selected skill installer mode.
   --list-skills         List available skills.
   --search QUERY        Search skill names and descriptions.
@@ -53,8 +57,8 @@ while [ "$#" -gt 0 ]; do
       shift 2
       ;;
     --runtime)
-      if [ "$#" -lt 2 ] || { [ "$2" != "codex" ] && [ "$2" != "claude" ]; }; then
-        echo "--runtime requires codex or claude" >&2
+      if [ "$#" -lt 2 ] || { [ "$2" != "codex" ] && [ "$2" != "claude" ] && [ "$2" != "antigravity" ]; }; then
+        echo "--runtime requires codex, claude, or antigravity" >&2
         exit 2
       fi
       RUNTIME="$2"
@@ -129,6 +133,8 @@ done
 
 if [ "$RUNTIME" = "claude" ] && [ "$TARGET_DIR_SET" -eq 0 ]; then
   TARGET_DIR="$HOME/.claude"
+elif [ "$RUNTIME" = "antigravity" ] && [ "$TARGET_DIR_SET" -eq 0 ]; then
+  TARGET_DIR="$HOME/.gemini/config"
 fi
 
 # Global Codex links must never point into an ephemeral linked worktree. A task
@@ -214,6 +220,24 @@ install_claude_runtime() {
   cp "$PROFILE_RENDER_DIR"/claude/*.settings.json "$TARGET_DIR/$1/desks/"
   echo "Done. Restart Claude Code sessions to load new hooks, skills, and farplane:* subagents."
   echo "Hook secrets still resolve from the Codex install (~/.codex/config.toml) or runtime env."
+}
+
+install_antigravity_runtime() {
+  local core_skills="visual-design,diagramming,unblock,ml-autoresearch,outbound-check,harness,goal-advisor,code-health,eval,review,commit"
+  local agents_bytes
+  echo "Installing Antigravity harness from $REPO_DIR to $TARGET_DIR"
+  mkdir -p "$TARGET_DIR" "$TARGET_DIR/skills"
+  agents_bytes="$(wc -c < "$REPO_DIR/runtimes/AGENTS.md" | tr -d ' ')"
+  if [ "$agents_bytes" -gt 24000 ]; then
+    echo "Warning: runtimes/AGENTS.md is ${agents_bytes} bytes (Antigravity truncates rule files over 24000 bytes)." >&2
+  fi
+  copy_path "$REPO_DIR/runtimes/AGENTS.md" "$TARGET_DIR/AGENTS.md"
+  python3 "$REPO_DIR/skills/harness/scripts/install_selected_skills.py" \
+    --repo "$REPO_DIR" \
+    --target "$TARGET_DIR" \
+    --skills "$core_skills" \
+    --prune
+  echo "Done. New Antigravity conversations will load $TARGET_DIR/AGENTS.md and core skills."
 }
 
 render_config() {
@@ -550,6 +574,11 @@ ensure_memory_repo
 
 if [ "$RUNTIME" = "claude" ]; then
   install_claude_runtime farplane
+  exit 0
+fi
+
+if [ "$RUNTIME" = "antigravity" ]; then
+  install_antigravity_runtime
   exit 0
 fi
 
