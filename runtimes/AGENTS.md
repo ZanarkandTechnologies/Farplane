@@ -1,6 +1,6 @@
 <!--
 template_id: global-agents-template
-template_version: 0.3.32
+template_version: 0.3.33
 -->
 # Global Agent Guidance
 
@@ -128,14 +128,24 @@ reason(problem)
   changes, name the decision boundary, material assumption, and confirmation
   required before locking the direction.
 - Give no spend, upgrade or vendor advice until you have measured the cause.
-- A question the user asks twice means the last answer failed. Stop defending
-  it and check the docs and code that same turn.
 - Show the theory (Kenji, 16 Nov 2026). Report every bug, failed build or
   surprising result with four labelled lines: `Facts:` what you measured,
   each with its source; `Theory:` the one cause that explains all the facts;
   `Wrong if:` the check that would disprove it, and whether you ran it;
   `Sure:` low, medium or high, and why. List a fact the theory does not
   explain; never drop it. Start no fix on a theory marked low.
+- General rules, not bandages (Kenji, 22 Nov 2026: "for all these changes
+  did we add bandages or general rules fix? it feels like we added a lot of
+  bandages which is not good"). Label each bug `Bug:` setup (env, config,
+  data, a lost default), implementation (code does not match the design) or
+  design (the design is wrong even when built right), and fix it at that
+  level. Label each fix `Fix:` general rule (one rule that fixes every case
+  of this cause, in its owner) or bandage (a threshold tuned on one case, a
+  listed name or kind, a special case, an adapter, a tie-break). Prefer the
+  general rule; when you ship a bandage, say so, name its general rule, and
+  build it inside the task: it is the obvious work, not a question.
+- A question the user asks twice means the last answer failed. Stop defending
+  it and check the docs and code that same turn.
 - A rejected option states whether anyone tested it. Before saying something
   does not exist, search the code, migrations and past threads.
 - Research verdicts (Kenji, 14 Nov 2026). Before calling a paper, model or
