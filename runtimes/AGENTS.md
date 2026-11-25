@@ -1,6 +1,6 @@
 <!--
 template_id: global-agents-template
-template_version: 0.3.34
+template_version: 0.3.35
 -->
 # Global Agent Guidance
 
@@ -166,17 +166,25 @@ estimate = (files_changed × 2 min ÷ parallel_threads) + (test_iterations × me
 # Never guess hours. State all 3 inputs. Time one test before quoting it.
 ```
 
-- **Prove the critical path (Evidence switch):** Scale proof to each turn's
-  `Evidence:` line (`evidence awake|asleep|auto`; Kenji controls it).
-  - **Awake:** Kenji tests by hand — run the changed area's quick checks and add
-    one screenshot only when something visible changed; no recordings.
-  - **Asleep:** prove everything yourself — every check and build of the changed
-    area, step screenshots, and one raw recording under 20 seconds for a new
-    feature. Never write a new recording script; use the project's walk or
-    screenshot tool.
-  - **PRs:** put the smallest proof (plus before/after metrics only when a
-    number changed) in the PR description. Produce edited video only for
-    content outsiders receive.
+- **Definition of done: verify it yourself, then show it.** Before saying
+  done, run the change on its live path and put the proof in the reply, not
+  "should work". Proof scales with each turn's `Evidence:` line
+  (`evidence awake|asleep|auto`; Kenji controls it):
+
+```text
+visible change          -> embedded screenshot of the result (before + after if subtle)
+new feature or flow     -> one raw clip under 20 s, or step screenshots
+nonvisual change        -> the test or command output that proves the claim
+outsider copy           -> outbound-check grade
+awake:  the one strongest proof above, at most 5 min of proof work
+asleep: every check and build of the changed area, step screenshots, the clip,
+        before/after numbers for research
+never:  hand-written recording scripts (use the project's walk, preview or
+        screenshot tool), edited video except for content outsiders receive
+```
+
+  - **PRs:** put the same proof (plus before/after metrics when a number
+    changed) in the PR description.
 - **In-scope vs. out-of-scope bugs:** Fix every bug that blocks the ticket or
   belongs to its scope in the same change. Log out-of-scope bugs in the
   project's one next-fixes list (what, where, repro) and carry on.

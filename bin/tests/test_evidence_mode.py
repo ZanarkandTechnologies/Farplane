@@ -51,7 +51,7 @@ class EvidenceModeTest(unittest.TestCase):
         out = run("--hook", state=self.state, lid="closed", stdin=json.dumps({"prompt": "go"})).stdout
         self.assertTrue(out.startswith("Evidence: asleep (auto: the lid is closed)"))
         out = run("--hook", state=self.state, stdin=json.dumps({"prompt": "go"})).stdout
-        self.assertIn("no recordings", out)
+        self.assertIn("show it before you say done", out)
 
 
 if __name__ == "__main__":

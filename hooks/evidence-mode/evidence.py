@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evidence switch: how much proof a thread gathers before it finishes.
 
-awake  = minimal proof: the operator is at the Mac and tests by hand.
+awake  = show-it proof: the thread verifies its own change and shows one screenshot, short clip or output.
 asleep = maximum proof: nobody is watching, so the thread proves everything itself.
 auto   = asleep while the lid is closed, or 01:00-09:00 Amsterdam with no operator message for 30 min; else awake.
 
@@ -28,9 +28,11 @@ QUIET_MIN = 30
 
 LINES = {
     "awake": (
-        "Evidence: awake ({why}). Kenji tests by hand: prove with the smallest check. Run the changed area's quick "
-        "tests; add one screenshot only when something visible changed; no recordings, no walkthroughs, no re-runs "
-        "of judges or benchmarks unless the task is the measurement."
+        "Evidence: awake ({why}). Definition of done: verify it yourself and show it before you say done. Run the "
+        "changed area's quick tests, then show the result in your reply: an embedded screenshot of anything visible, "
+        "one raw clip (under 20 s) of a new feature or flow, or the command output for nonvisual work. Use the "
+        "project's walk, preview or screenshot tool; no hand-written recording scripts, no edited walkthroughs, "
+        "no re-runs of judges or benchmarks unless the task is the measurement; spend at most 5 min on proof."
     ),
     "asleep": (
         "Evidence: asleep ({why}). Nobody is watching: prove everything yourself before you finish. Run every check "
