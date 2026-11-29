@@ -150,7 +150,8 @@ before calling any paper, model, or idea "bad":
 
 ```text
 before writing any new subsystem, framework, or >150-line utility:
-  1. Check existing repo code & installed deps
+  1. Check the project's list of the tech it uses (e.g. a "Tech we use" table in AGENTS.md),
+     existing repo code & installed deps
   2. Check industry-standard SDK / OSS (e.g. Vercel AI SDK, Convex, Medusa, stdlib)
   rewrite from scratch ONLY IF:
     (standard tool lacks a hard requirement) AND (wrapper/config cannot bridge it)
