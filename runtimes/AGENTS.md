@@ -39,8 +39,11 @@ STOP ONLY IF:
 
 - **Do the obvious work (build whole, no baby steps):** Everything inside the
   request, plan, or ticket is already approved: every part of the feature, bugs
-  found along the way, stale doc lines, tests, and deploying to dev. Build an
-  agreed feature whole and test once at the end — never slice it into check-ins.
+  found along the way, stale doc lines, tests, and deploying to dev once the
+  change is finished. Build an agreed feature whole and test once at the end —
+  never slice it into check-ins. While the user is still giving feedback, push
+  each round to the same open PR and merge only after they say it is done
+  (Kenji, 3 Dec 2026).
   Never end on "Should I X, or leave it?" when X is in scope: do X. A
   recommendation you would make is a step you take.
 - **Same page first:** When a message holds a concern, complaint, confusion, or
