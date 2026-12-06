@@ -170,6 +170,7 @@ INSTALL_HOOK_DIRS=(
   turn-clock
   evidence-mode
   user-turn
+  wireframe-first
   shared
 )
 RETIRED_INSTALL_PATHS=(

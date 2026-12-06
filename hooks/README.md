@@ -6,11 +6,12 @@ explain behavior without maintaining duplicate registration snippets.
 
 | Folder | Codex event | Responsibility |
 | --- | --- | --- |
-| [stop-gate](stop-gate/README.md) | Stop | The one blocking Stop gate: spec line, notes size, and a keep-working push while the operator is asleep; length and format checks are off by default |
+| [stop-gate](stop-gate/README.md) | Stop | The one blocking Stop gate: spec line, notes size, menu asks, a visual on work replies, and a keep-working push while the operator is asleep; length and format checks are off by default |
 | [continuation](continuation/README.md) | Stop (via stop-gate) | Bounded Jev continuation advice |
 | [response-length](response-length/README.md) | Stop (via stop-gate) | Deterministic final-answer prose limits |
 | [lifecycle-telemetry](lifecycle-telemetry/README.md) | UserPromptSubmit, Stop, SubagentStart, SubagentStop | Classified lifecycle observations |
 | [skill-length](skill-length/README.md) | PostToolUse | Repair feedback for oversized edited skills |
+| [wireframe-first](wireframe-first/README.md) | PostToolUse | The first new UI file in a turn, with no wireframe shown, gets one nudge to show a low-fi wireframe and build to it |
 | [skill-invocation](skill-invocation/README.md) | PostToolUse | Records real skill invocations for skill heat |
 | [foreground-wait](foreground-wait/README.md) | PreToolUse | Denies a Claude Bash call that sleeps or polls in the foreground, with the background rerun to use |
 | [after-reset](after-reset/README.md) | SessionStart (compact) | Hands a thread its notes and the user's own words right after a context reset, without using the summary. |

@@ -56,6 +56,7 @@ class InstallBinSurfaceTests(unittest.TestCase):
                 "turn-clock",
                 "evidence-mode",
                 "user-turn",
+                "wireframe-first",
                 "shared",
             ),
         )

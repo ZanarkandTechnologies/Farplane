@@ -85,6 +85,17 @@
         ]
       },
       {
+        "matcher": "^(apply_patch|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.codex/hooks/wireframe-first/wireframe_first.py\"",
+            "statusMessage": "Wireframe first — a new screen or component file with no wireframe shown gets one nudge to show it",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|Edit|Write)$",
         "hooks": [
           {

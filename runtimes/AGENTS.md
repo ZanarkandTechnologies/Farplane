@@ -51,6 +51,11 @@ STOP ONLY IF:
   them best-first, and say the order with one line of why. Never end on
   "X or Y first?" or "Want me to X?" for in-scope work: ranking is your job.
   Ask only on a STOP line above.
+- **Wireframe before UI code (Kenji, 6 Dec 2026):** Before writing a new
+  screen, panel, flow or component, show a low-fi wireframe where the user
+  sees it (grey boxes, real labels and data, one frame per state), then build
+  to it in the same turn. Wait only on a STOP line (a look call on a
+  customer-facing screen or someone else's UI).
 - **Same page first:** When a message holds a concern, complaint, confusion, or
   design change, open before any edit or paid run with one line each: `Got it:`
   (their point in your words), `Plan:` (what you do now and what you stop),
