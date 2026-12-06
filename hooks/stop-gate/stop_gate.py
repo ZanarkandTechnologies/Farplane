@@ -129,9 +129,11 @@ def configured_checks(env: dict[str, str]) -> frozenset[str]:
 # whats the best order ... the only thing it needs an ask for is like when im
 # designing or ... lots of money").
 MENU_ASK = re.compile(
-    r"(?i)\b(?:want (?:me )?to|should i|shall i|do you want|would you like|which (?:one|first|order|do you)"
+    r"(?im)\b(?:want (?:me )?to|should i|shall i|do you want|would you like|which (?:one|first|order|do you)"
     r"|or (?:should i|do you|would you rather)|ok to|ready (?:for me )?to|look good|how do you want"
-    r"|waiting on (?:kenji|you|the user)|your call|you pick|say (?:go|the word))\b[^?]{0,400}\?")
+    r"|waiting on (?:kenji|you|the user)|your call|you pick|say (?:go|the word))\b[^?]{0,400}\?"
+    # Statement-form asks with no "?" (Gemini replay, 6 Dec 2026): 'Say "go" and I'll ...'.
+    r"|\bsay [\"'“‘]?(?:go|the word)\b")
 
 
 MENU_MARKER = "<!-- farplane-menu:v1 -->"
@@ -139,7 +141,8 @@ MENU_MARKER = "<!-- farplane-menu:v1 -->"
 # `Waiting on Kenji:` line that names that reason; 6 of 19 missed menus hid behind a bare one.
 NAMED_ASK = re.compile(
     r"(?im)^\W*waiting on (?:kenji|you|the user)\b[^\n]*(?:\$\s*\d|spend|cost|pay|publish|post\b|"
-    r"message|email|send\b|delete|irreversib|design|look\b|feel\b|colou?r|layout|style|brand|password|"
+    r"message|email|send\b|delete|irreversib|live\b|production|prod\b|dns\b|design|look\b|feel\b|"
+    r"colou?r|layout|style|brand|password|"
     r"log ?in|sign ?in|credential)")
 MENU_NUDGE = (
     f"#### Rank, don't menu\n\n{MENU_MARKER}\n\n"
