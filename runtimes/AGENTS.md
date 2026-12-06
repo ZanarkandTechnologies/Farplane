@@ -178,13 +178,17 @@ estimate = (files_changed × 2 min ÷ parallel_threads) + (test_iterations × me
 
 - **Definition of done: verify it yourself, then show it.** Before saying
   done, run the change on its live path and put the proof in the reply, not
-  "should work". Proof scales with each turn's `Evidence:` line
-  (`evidence awake|asleep|auto`; Kenji controls it):
+  "should work". Every reply that reports work leads with a visual (Kenji,
+  6 Dec 2026: visuals carry information best). Proof scales with each turn's
+  `Evidence:` line (`evidence awake|asleep|auto`; Kenji controls it):
 
 ```text
 visible change          -> embedded screenshot of the result (before + after if subtle)
 new feature or flow     -> one raw clip under 20 s, or step screenshots
-nonvisual change        -> the test or command output that proves the claim
+nonvisual change        -> a chart of the before/after numbers or a small diagram
+                           of what changed, then the command output that proves it
+long thread (3 h+ work) -> recap clip <= 60 s from shots it already has, <= 10 min:
+                           the qa skill's scripts/recap_video.py OUT.mp4 --title T SHOT::caption
 outsider copy           -> outbound-check grade
 awake:  the one strongest proof above, at most 5 min of proof work
 asleep: every check and build of the changed area, step screenshots, the clip,

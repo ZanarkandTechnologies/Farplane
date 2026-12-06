@@ -178,6 +178,7 @@ serious readiness claim. `closeout: demo` runs only after a pass.
   [scientific claim review](references/scientific-claim-review.md) - lanes,
   cases, rerun loop, prompts, experiment diagnosis.
 - [closeout demo](references/closeout-demo.md) - gates, story spine, render.
+- [recap video](scripts/recap_video.py) - a long thread's own shots as one captioned clip of 60 s or less.
 
 ## Output
 

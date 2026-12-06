@@ -18,7 +18,7 @@ class DefaultChecksTests(unittest.TestCase):
     def test_by_default_no_check_polices_the_wording(self):
         # Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont cature
         # bottom line with the hooks" (1,112 length and format send-backs that week).
-        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "menu", "continuation"}))
+        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "menu", "visual", "continuation"}))
         payload = {"hook_event_name": "Stop", "last_assistant_message": "word " * 600}
         with patch.object(stop_gate, "load_runtime_env", return_value={}), \
                 patch.object(stop_gate, "operator_asleep", return_value=False), \
@@ -73,6 +73,59 @@ class DefaultChecksTests(unittest.TestCase):
             ]) + "\n")
             payload = {"last_assistant_message": "Should I run it now?", "transcript_path": str(path)}
             self.assertIsNone(stop_gate.menu_gate(payload))
+
+    def visual_case(self, final, *, tool="Edit", minutes=0, extra=(), before=()):
+        """A transcript: the user's ask, one tool call, then `minutes` of 1-minute rows."""
+        import datetime as dt
+        start = dt.datetime(2026, 12, 6, 9, tzinfo=dt.timezone.utc)
+        rows = [{"type": "user", "timestamp": start.isoformat(),
+                 "message": {"role": "user", "content": "build it"}}]
+        rows += [{"type": "assistant", "timestamp": (start + dt.timedelta(minutes=m)).isoformat(),
+                  "message": {"role": "assistant", "content": [{"type": "text", "text": "working"}]}}
+                 for m in range(1, minutes + 1)]
+        rows += list(before)
+        rows += [{"type": "user", "timestamp": (start + dt.timedelta(minutes=minutes + 1)).isoformat(),
+                  "message": {"role": "user", "content": "next"}}]
+        rows += list(extra)
+        if tool:
+            rows.append({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "name": tool, "input": {"file_path": "/x.py"}}]}})
+        folder = tempfile.mkdtemp()
+        path = Path(folder) / "t.jsonl"
+        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+        return stop_gate.visual_gate({"last_assistant_message": final, "transcript_path": str(path)})
+
+    def test_a_work_reply_without_a_visual_goes_back_once(self):
+        # Kenji, 6 Dec 2026: "visuals are very important ... should be on all threads".
+        result = self.visual_case("Shipped the parser; 41 tests pass.")
+        self.assertEqual(stop_gate.gate_name(result["reason"]), "visual")
+        self.assertNotIn(stop_gate.RECAP_MARKER, result["reason"])
+        for final in ("Shipped. ![chart](/tmp/a b/chart.png)", "Clip: /tmp/demo.mp4",
+                      "```mermaid\ngraph LR; a-->b\n```"):
+            with self.subTest(final=final):
+                self.assertIsNone(self.visual_case(final))
+        # Rendered inline by the tool, so no path is needed in the text.
+        self.assertIsNone(self.visual_case("Done.", tool="mcp__t3-code__html_render"))
+        # Discussion turns are exempt: no edit, and a short reply after reading.
+        self.assertIsNone(self.visual_case("It was cut on 24 Oct.", tool=None))
+        self.assertIsNone(self.visual_case("It was cut on 24 Oct.", tool="Read"))
+        self.assertIsNotNone(self.visual_case("word " * 200, tool="Bash"))
+        # Once per user turn.
+        nudge = {"type": "user", "message": {"role": "user",
+                 "content": "Stop hook feedback:\n" + stop_gate.VISUAL_MARKER}}
+        self.assertIsNone(self.visual_case("Shipped.", extra=[nudge]))
+
+    def test_a_long_thread_is_asked_for_one_recap_clip_per_three_hours(self):
+        result = self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=200)
+        self.assertIn(stop_gate.RECAP_MARKER, result["reason"])
+        self.assertIn("recap_video.py", result["reason"])
+        self.assertIsNone(self.visual_case("Recap: /tmp/recap.mp4", minutes=200))
+        self.assertIsNone(self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=150))
+        # One clip was already asked for at 3 h: the next is due at 6 h, not now.
+        earlier = {"type": "user", "message": {"role": "user",
+                   "content": "Stop hook feedback:\n" + stop_gate.RECAP_MARKER}}
+        self.assertIsNone(self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=200,
+                                           before=[earlier]))
 
     def test_asleep_is_read_from_the_evidence_switch(self):
         with tempfile.TemporaryDirectory() as folder, \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The one blocking Stop gate: spec, notes, menu, then the keep-working push.
+"""The one blocking Stop gate: spec, notes, menu, visual, then the keep-working push.
 
 Each stop returns at most one block. By default no check polices the wording of
 an answer (Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont
@@ -7,7 +7,9 @@ capture bottom line with the hooks"); the length and format checks run only when
 FARPLANE_STOP_CHECKS names them. The keep-working push (continuation) runs only
 while the evidence switch says the operator is asleep. A final that hands the
 user a menu of next steps goes back once per turn, awake or asleep, with no
-judge call. No completion authority.
+judge call. A work reply with no picture (screenshot, chart, diagram, clip) goes back
+once per turn, and a thread past each 3 h of work is asked for a recap clip. No
+completion authority.
 """
 from __future__ import annotations
 
@@ -23,7 +25,8 @@ for directory in (ROOT / "hooks" / "shared", ROOT / "hooks" / "continuation", RO
     sys.path.insert(0, str(directory))
 
 from continuation import (  # noqa: E402
-    bounded_rollout_lines, claude_entry, evaluate_stop, last_turn_answer, length_nudges_this_turn,
+    bounded_rollout_lines, calls_tool, claude_entry, edits_files, evaluate_stop, last_turn_answer,
+    length_nudges_this_turn,
 )
 from runtime_config import load_runtime_env  # noqa: E402
 from hook_delivery import report_gate_block  # noqa: E402
@@ -37,13 +40,15 @@ from final_response_gate import (  # noqa: E402
 import response_format  # noqa: E402
 from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, NAMED_ASK, ends_on_menu  # noqa: E402,F401
 import thread_notes  # noqa: E402
+from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, active_hours, visual_reason  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
 import evidence  # noqa: E402
 
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
-ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "continuation", "format"})
-DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "continuation"})
+ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "continuation", "format"})
+DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "continuation"})
+RECAP_SCRIPT = ROOT / "skills" / "qa" / "scripts" / "recap_video.py"
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
 COMMITS = re.compile(r"\bgit\b[^\n;|&]*\bcommit\b")
@@ -77,7 +82,7 @@ def notes_gate(payload: dict) -> dict | None:
         entry = claude_entry(row) if isinstance(row, dict) else None
         if entry and entry[0] == "user":
             break
-        if NOTES_MARKER in line:
+        if fed_back(row, NOTES_MARKER):
             return None
     return {"decision": "block", "reason": (
         f"#### Thread notes too long\n\n{NOTES_MARKER}\n\n"
@@ -104,7 +109,7 @@ def spec_gate(payload: dict) -> dict | None:
         entry = claude_entry(row)
         if entry and entry[0] == "user":
             break
-        if SPEC_MARKER in line:
+        if fed_back(row, SPEC_MARKER):
             return None
         message = row.get("message")
         content = message.get("content") if isinstance(message, dict) else None
@@ -116,6 +121,21 @@ def spec_gate(payload: dict) -> dict | None:
                 # A research note in the shared notes repo is not a code change (17 Nov).
                 committed = committed or bool(COMMITS.search(call) and ".farplane/memory" not in call)
     return {"decision": "block", "reason": SPEC_NUDGE} if committed else None
+
+
+def fed_back(row: object, marker: str) -> bool:
+    """True when a gate's earlier feedback row carries `marker`. Only user-side text rows
+    count, so an agent writing or reading a file that holds the marker does not (6 Dec 2026)."""
+    if not isinstance(row, dict):
+        return False
+    if row.get("type") == "user":
+        message = row.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        return isinstance(content, str) and marker in content
+    item = row.get("payload")
+    return (row.get("type") == "response_item" and isinstance(item, dict)
+            and item.get("type") == "message" and item.get("role") == "user"
+            and marker in json.dumps(item.get("content")))
 
 
 def configured_checks(env: dict[str, str]) -> frozenset[str]:
@@ -138,9 +158,54 @@ def menu_gate(payload: dict) -> dict | None:
             entry = claude_entry(row) if isinstance(row, dict) else None
             if entry and entry[0] == "user":
                 break
-            if MENU_MARKER in line:
+            if fed_back(row, MENU_MARKER):
                 return None
     return {"decision": "block", "reason": MENU_NUDGE}
+
+
+def tool_names(row: dict) -> list[str]:
+    message = row.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if row.get("type") == "assistant" and isinstance(content, list):
+        return [str(part.get("name")) for part in content
+                if isinstance(part, dict) and part.get("type") == "tool_use"]
+    item = row.get("payload")
+    if row.get("type") == "response_item" and isinstance(item, dict) and item.get("name"):
+        return [str(item["name"])]
+    return []
+
+
+def visual_gate(payload: dict) -> dict | None:
+    """Once per user turn, free: a work reply leads with a visual, and a long thread gets a
+    recap clip per 3 h of work (Kenji, 6 Dec 2026)."""
+    path = payload.get("transcript_path")
+    if not isinstance(path, str):
+        return None
+    lines, _ = bounded_rollout_lines(Path(path))
+    rows = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            rows.append((line, row))
+    edited = tooled = shown = False
+    for line, row in reversed(rows):
+        entry = claude_entry(row)
+        if entry and entry[0] == "user":
+            break
+        if fed_back(row, VISUAL_MARKER):
+            return None
+        edited = edited or edits_files(row)
+        tooled = tooled or calls_tool(row)
+        shown = shown or any(SHOWN_TOOL.search(name) for name in tool_names(row))
+    stamps = [row["timestamp"] for _, row in rows if isinstance(row.get("timestamp"), str)]
+    reason = visual_reason(
+        payload.get("last_assistant_message"), edited=edited, tooled=tooled, shown=shown,
+        hours=active_hours(stamps), recaps=sum(fed_back(row, RECAP_MARKER) for _, row in rows),
+        script=str(RECAP_SCRIPT))
+    return {"decision": "block", "reason": reason} if reason else None
 
 
 def operator_asleep() -> bool:
@@ -216,10 +281,17 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
             result = None
         if result:
             return result
+    if "visual" in checks and not credential_child:
+        try:
+            result = visual_gate(payload)
+        except (OSError, ValueError):
+            result = None
+        if result:
+            return result
     if "continuation" in checks and not credential_child and not operator_asleep():
         checks -= {"continuation"}
     if checks & {"continuation", "format"}:
-        return jev_gate(payload, checks - {"length", "spec", "notes", "menu"}, env,
+        return jev_gate(payload, checks - {"length", "spec", "notes", "menu", "visual"}, env,
                         credential_child=credential_child)
     return None
 
@@ -231,6 +303,8 @@ def gate_name(reason: str) -> str:
         return "notes"
     if MENU_MARKER in reason:
         return "menu"
+    if VISUAL_MARKER in reason:
+        return "visual"
     if SPEC_MARKER in reason:
         return "spec"
     if "farplane-continuation" in reason:

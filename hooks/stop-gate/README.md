@@ -18,6 +18,7 @@ turns were sent back twice or more, because each check took its own round.
 | Spec line | On | A turn committed code and touched no owner document; one ask per turn. Commits in `~/.farplane/memory` (research notes) do not count |
 | Notes size | On | The thread notes would be cut at the next context reset; one ask per turn |
 | Menu ask | On, awake or asleep | The answer ends by asking the user to pick a next step or its order ("Want me to…", "Should I…", "X or Y first?") (also "OK to…", "Ready for me to…", "Which do you want…"), unless a `Waiting on Kenji:` line names a STOP reason (money, publishing, messaging, deleting, a design or look call, a login); a bare Waiting-on line with options counts as a menu (6 of 19 missed menus hid behind one, 6 Dec 2026 thread review); Gemini (Antigravity) threads run the same check from `hooks/shared/menu_ask.py` in their Stop hook; one ask per user turn, a fixed text check with no judge call. Kenji, 6 Dec 2026: rank the options and run them, ask only for design or big money |
+| Visual | On, awake or asleep | A turn that edited files, or used tools and wrote 150+ words, ends with no screenshot, chart, diagram, clip or artifact link (or no `html_render` call this turn): it goes back once per user turn to lead with one. A thread past each 3 h of work (row-to-row gaps capped at 5 min) without a clip in the reply is asked once for a recap clip of 60 s or less made by `skills/qa/scripts/recap_video.py` from shots it already has. Gemini threads run the same rules from `hooks/shared/visual_proof.py`. Kenji, 6 Dec 2026: "visuals are very important for conveying information and should be on all threads, if thread is super long worth making a video"; 19–24% of report replies carried a visual the weeks before |
 | Continuation (keep-working push) | On, asleep only | The evidence switch (`hooks/evidence-mode/evidence.py`) says asleep; one push per user turn. Awake, the operator is there to say "continue" |
 | Length | Off | Only when `FARPLANE_STOP_CHECKS` names `length` |
 | Response format | Off | Only when `FARPLANE_STOP_CHECKS` names `format` |
@@ -156,7 +157,7 @@ Registration lives only in [`hooks/hooks.json`](../hooks.json). Run
 `farplane hooks install` (Codex) or `install.sh --runtime claude` (Claude Code),
 then review/trust the changed command in Codex `/hooks`.
 
-`FARPLANE_STOP_CHECKS` selects checks (default `spec,notes,menu,continuation`; add
+`FARPLANE_STOP_CHECKS` selects checks (default `spec,notes,menu,visual,continuation`; add
 `length` or `format` to turn those back on);
 unknown names are ignored. Provider settings and credential scope are shared with
 continuation: missing credentials, provider errors and unknown transcript

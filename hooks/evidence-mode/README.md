@@ -3,9 +3,10 @@
 - **Event:** `UserPromptSubmit` (five-second timeout).
 - **Entrypoint:** `evidence.py --hook`; the same file is the `evidence` command.
 - **Purpose:** tell every turn how much proof to gather. Awake: threads still
-  verify their own change and show one embedded screenshot, a raw clip under
-  20 s for a new feature, or command output (definition of done, restored 25
-  Nov 2026 after threads stopped showing proof at all). Asleep: nobody is watching, so threads prove everything themselves.
+  verify their own change and lead the reply with one visual: an embedded
+  screenshot, a raw clip under 20 s for a new feature, or a chart or small
+  diagram for nonvisual work with the command output under it (definition of
+  done, restored 25 Nov 2026; visual for every work reply since 6 Dec 2026). Asleep: nobody is watching, so threads prove everything themselves.
   On 28 Oct 2026 threads waited 6.4 h on screenshots and recordings (4.5 h in
   hand-written recording scripts in 27 threads) while Kenji was testing by hand, so proof uses the project's own tools, no
   hand-written recording scripts, and at most 5 min.

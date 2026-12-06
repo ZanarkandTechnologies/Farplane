@@ -29,8 +29,9 @@ QUIET_MIN = 30
 LINES = {
     "awake": (
         "Evidence: awake ({why}). Definition of done: verify it yourself and show it before you say done. Run the "
-        "changed area's quick tests, then show the result in your reply: an embedded screenshot of anything visible, "
-        "one raw clip (under 20 s) of a new feature or flow, or the command output for nonvisual work. Use the "
+        "changed area's quick tests, then lead your reply with a visual: an embedded screenshot of anything visible, "
+        "one raw clip (under 20 s) of a new feature or flow, or a chart or small diagram for nonvisual work, with "
+        "the command output under it. Use the "
         "project's walk, preview or screenshot tool; no hand-written recording scripts, no edited walkthroughs, "
         "no re-runs of judges or benchmarks unless the task is the measurement; spend at most 5 min on proof."
     ),
