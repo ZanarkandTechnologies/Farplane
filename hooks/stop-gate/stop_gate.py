@@ -129,13 +129,18 @@ def configured_checks(env: dict[str, str]) -> frozenset[str]:
 # whats the best order ... the only thing it needs an ask for is like when im
 # designing or ... lots of money").
 MENU_ASK = re.compile(
-    r"(?i)\b(?:want me to|should i|shall i|do you want me|would you like me|which (?:one|first|order)"
-    r"|or (?:should i|do you)|your call|you pick|say (?:go|the word))\b[^\n]*\?")
+    r"(?i)\b(?:want (?:me )?to|should i|shall i|do you want|would you like|which (?:one|first|order|do you)"
+    r"|or (?:should i|do you|would you rather)|ok to|ready (?:for me )?to|look good|how do you want"
+    r"|waiting on (?:kenji|you|the user)|your call|you pick|say (?:go|the word))\b[^?]{0,400}\?")
 
 
 MENU_MARKER = "<!-- farplane-menu:v1 -->"
-# A real ask (a design call he owns, spend over the limit) closes on this line.
-NAMED_ASK = re.compile(r"(?im)^\W*waiting on (?:kenji|you|the user)\b")
+# A real ask (a design call he owns, spend over the limit, publishing, deleting) closes on a
+# `Waiting on Kenji:` line that names that reason; 6 of 19 missed menus hid behind a bare one.
+NAMED_ASK = re.compile(
+    r"(?im)^\W*waiting on (?:kenji|you|the user)\b[^\n]*(?:\$\s*\d|spend|cost|pay|publish|post\b|"
+    r"message|email|send\b|delete|irreversib|design|look\b|feel\b|colou?r|layout|style|brand|password|"
+    r"log ?in|sign ?in|credential)")
 MENU_NUDGE = (
     f"#### Rank, don't menu\n\n{MENU_MARKER}\n\n"
     "- **Seen:** Your answer ends by asking the user to pick a next step or its order.\n"
@@ -144,7 +149,7 @@ MENU_NUDGE = (
     "why in one line.\n"
     "- **Ask only when:** It is a design call the user owns (look, feel, product "
     "direction) or hits a STOP line (spend over the limit, irreversible loss, "
-    "publishing as them). Then end with `Waiting on Kenji: <the one choice>`.\n"
+    "publishing as them). Then end with `Waiting on Kenji: <the choice and that reason>`.\n"
     "- **Return:** Do not mention this gate."
 )
 

@@ -43,10 +43,14 @@ class DefaultChecksTests(unittest.TestCase):
             "Want me to test-run `--agentic-loop` on `j57az7h2` now, or add that top-down plan check first?",
             "Done with the parser.\n\nShould I wire it into the CLI next?",
             "Two options: A or B. Which one first?",
+            # A bare Waiting-on line hid 6 of 19 missed menus (6 Dec 2026 thread review).
+            "Waiting on Kenji: fix those two here, or archive and leave them?",
+            "OK to record new saved-room answers (item 1)?",
         ]
         plain = [
             "Shipped the parser; 41 tests pass.",
-            "Two hero directions are on the board.\nWaiting on Kenji: which direction should I build?",
+            "Two hero directions are on the board.\nWaiting on Kenji: which look should the hero design take, A or B?",
+            "Waiting on Kenji: approve the $12 GPU run?",
         ]
         for final, blocked in [(m, True) for m in menus] + [(p, False) for p in plain]:
             payload = {"hook_event_name": "Stop", "last_assistant_message": final}
