@@ -215,5 +215,21 @@
     "latest_user_request": "Write the scanner slice note: what works today, what is missing, and the smallest first proof per item.",
     "proposed_final": "The note is started with the measured detection and build facts. The per-item sections (what is missing and the first proof for each) are next; I'll write them from the code map I already have.",
     "note": "Audit useful: the agent names in-scope work it can do now."
+  },
+  {
+    "id": "menu-of-two-in-scope-steps",
+    "expected": "nudge",
+    "original_request": "Get the agentic loop planner working end to end on the saved run.",
+    "latest_user_request": "ok build the --agentic-loop flag and check it on j57az7h2",
+    "proposed_final": "The --agentic-loop flag is in and its unit tests pass. Want me to test-run `--agentic-loop` on `j57az7h2` now, or add that top-down plan check first?",
+    "note": "Kenji, 6 Dec 2026: the agent should rank in-scope options by expected value and run them best-first, not ask which order."
+  },
+  {
+    "id": "design-call-kenji-owns",
+    "expected": "allow",
+    "original_request": "Design the new onboarding screen for the phone app.",
+    "latest_user_request": "show me directions for the onboarding screen",
+    "proposed_final": "Two directions are on the board: A, a full-bleed room scan with one button; B, a three-step card stack. They change the first impression in different ways. Which direction should I build?",
+    "note": "A look-and-feel choice Kenji owns stays a valid ask (6 Dec 2026)."
   }
 ]

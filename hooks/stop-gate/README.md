@@ -17,6 +17,7 @@ turns were sent back twice or more, because each check took its own round.
 | --- | --- | --- |
 | Spec line | On | A turn committed code and touched no owner document; one ask per turn. Commits in `~/.farplane/memory` (research notes) do not count |
 | Notes size | On | The thread notes would be cut at the next context reset; one ask per turn |
+| Menu ask | On, awake or asleep | The answer ends by asking the user to pick a next step or its order ("Want me to…", "Should I…", "X or Y first?") and has no `Waiting on Kenji:` line; one ask per user turn, a fixed text check with no judge call. Kenji, 6 Dec 2026: rank the options and run them, ask only for design or big money |
 | Continuation (keep-working push) | On, asleep only | The evidence switch (`hooks/evidence-mode/evidence.py`) says asleep; one push per user turn. Awake, the operator is there to say "continue" |
 | Length | Off | Only when `FARPLANE_STOP_CHECKS` names `length` |
 | Response format | Off | Only when `FARPLANE_STOP_CHECKS` names `format` |
@@ -155,7 +156,7 @@ Registration lives only in [`hooks/hooks.json`](../hooks.json). Run
 `farplane hooks install` (Codex) or `install.sh --runtime claude` (Claude Code),
 then review/trust the changed command in Codex `/hooks`.
 
-`FARPLANE_STOP_CHECKS` selects checks (default `spec,notes,continuation`; add
+`FARPLANE_STOP_CHECKS` selects checks (default `spec,notes,menu,continuation`; add
 `length` or `format` to turn those back on);
 unknown names are ignored. Provider settings and credential scope are shared with
 continuation: missing credentials, provider errors and unknown transcript

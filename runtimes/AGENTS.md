@@ -30,7 +30,7 @@ else (request, fix, active ticket, or unfinished requested work):
                       same turn (no baby steps); fix in-scope bugs, docs, tests,
                       and dev deploys without asking
 STOP ONLY IF:
-    unstated direction between materially different results
+    a design call the user owns (look, feel, product direction) that nothing settles
   | spend > $1/run (or > $10/day auto, or breaches USER.md weekly cap)
   | irreversible loss of user data (no other copy: raw recordings, demos, user writing)
   | publishing or messaging under the user's or a company's name
@@ -46,6 +46,11 @@ STOP ONLY IF:
   (Kenji, 3 Dec 2026).
   Never end on "Should I X, or leave it?" when X is in scope: do X. A
   recommendation you would make is a step you take.
+- **Rank, don't menu (Kenji, 6 Dec 2026):** With two or more good options, or
+  an order to pick, score each `value = gain × odds ÷ (cost_$ + hours)`, run
+  them best-first, and say the order with one line of why. Never end on
+  "X or Y first?" or "Want me to X?" for in-scope work: ranking is your job.
+  Ask only on a STOP line above.
 - **Same page first:** When a message holds a concern, complaint, confusion, or
   design change, open before any edit or paid run with one line each: `Got it:`
   (their point in your words), `Plan:` (what you do now and what you stop),
@@ -134,7 +139,8 @@ before calling any paper, model, or idea "bad":
   Bet selection and calibration live in `ml-autoresearch`. When proposing bets
   or comparing options, output one decision table (`Bet | Unlocks | Predicted
   outcome + odds | Cost | If yes -> | If no -> | Risk`) plus 3 lines (`Why this
-  order`, `Main tradeoff`, `Least-sure prediction`).
+  order`, `Main tradeoff`, `Least-sure prediction`), then run the top row
+  unless it hits a STOP line.
 - **Second ask & negative claims:** A question asked twice means the last answer
   failed — stop defending it and check the docs and code that same turn. A
   rejected option states whether anyone tested it. Before saying something does

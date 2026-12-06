@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The one blocking Stop gate: spec, notes, then the keep-working push.
+"""The one blocking Stop gate: spec, notes, menu, then the keep-working push.
 
 Each stop returns at most one block. By default no check polices the wording of
 an answer (Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont
 capture bottom line with the hooks"); the length and format checks run only when
 FARPLANE_STOP_CHECKS names them. The keep-working push (continuation) runs only
-while the evidence switch says the operator is asleep. No completion authority.
+while the evidence switch says the operator is asleep. A final that hands the
+user a menu of next steps goes back once per turn, awake or asleep, with no
+judge call. No completion authority.
 """
 from __future__ import annotations
 
@@ -39,8 +41,8 @@ sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
 import evidence  # noqa: E402
 
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
-ALL_CHECKS = frozenset({"length", "spec", "notes", "continuation", "format"})
-DEFAULT_CHECKS = frozenset({"spec", "notes", "continuation"})
+ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "continuation", "format"})
+DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "continuation"})
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
 COMMITS = re.compile(r"\bgit\b[^\n;|&]*\bcommit\b")
@@ -122,6 +124,56 @@ def configured_checks(env: dict[str, str]) -> frozenset[str]:
     return frozenset(part.strip() for part in raw.split(",")) & ALL_CHECKS
 
 
+# A final that hands the user a menu ("X or Y first?", "Want me to X?") gets the
+# keep-working push even while he is awake (Kenji, 6 Dec 2026: "it should just plan
+# whats the best order ... the only thing it needs an ask for is like when im
+# designing or ... lots of money").
+MENU_ASK = re.compile(
+    r"(?i)\b(?:want me to|should i|shall i|do you want me|would you like me|which (?:one|first|order)"
+    r"|or (?:should i|do you)|your call|you pick|say (?:go|the word))\b[^\n]*\?")
+
+
+MENU_MARKER = "<!-- farplane-menu:v1 -->"
+# A real ask (a design call he owns, spend over the limit) closes on this line.
+NAMED_ASK = re.compile(r"(?im)^\W*waiting on (?:kenji|you|the user)\b")
+MENU_NUDGE = (
+    f"#### Rank, don't menu\n\n{MENU_MARKER}\n\n"
+    "- **Seen:** Your answer ends by asking the user to pick a next step or its order.\n"
+    "- **Do instead:** Score each option `value = gain × odds ÷ (cost_$ + hours)`, run "
+    "the best one now, then the next while each stays worth it. Say the order and "
+    "why in one line.\n"
+    "- **Ask only when:** It is a design call the user owns (look, feel, product "
+    "direction) or hits a STOP line (spend over the limit, irreversible loss, "
+    "publishing as them). Then end with `Waiting on Kenji: <the one choice>`.\n"
+    "- **Return:** Do not mention this gate."
+)
+
+
+def ends_on_menu(final: object) -> bool:
+    if not isinstance(final, str):
+        return False
+    tail = final.strip()[-600:]
+    return bool(MENU_ASK.search(tail)) and not NAMED_ASK.search(tail)
+
+
+def menu_gate(payload: dict) -> dict | None:
+    """Once per user turn, free and without a judge: a final that hands the user a
+    menu of in-scope next steps goes back to rank and run them (6 Dec 2026)."""
+    if not ends_on_menu(payload.get("last_assistant_message")):
+        return None
+    path = payload.get("transcript_path")
+    if isinstance(path, str):
+        lines, _ = bounded_rollout_lines(Path(path))
+        for line in reversed(lines):
+            row = json.loads(line)
+            entry = claude_entry(row) if isinstance(row, dict) else None
+            if entry and entry[0] == "user":
+                break
+            if MENU_MARKER in line:
+                return None
+    return {"decision": "block", "reason": MENU_NUDGE}
+
+
 def operator_asleep() -> bool:
     """Awake, the operator is there to say "continue"; a push only costs them a round."""
     try:
@@ -188,10 +240,17 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
             result = None
         if result:
             return result
+    if "menu" in checks and not credential_child:
+        try:
+            result = menu_gate(payload)
+        except (OSError, ValueError):
+            result = None
+        if result:
+            return result
     if "continuation" in checks and not credential_child and not operator_asleep():
         checks -= {"continuation"}
     if checks & {"continuation", "format"}:
-        return jev_gate(payload, checks - {"length", "spec", "notes"}, env,
+        return jev_gate(payload, checks - {"length", "spec", "notes", "menu"}, env,
                         credential_child=credential_child)
     return None
 
@@ -201,6 +260,8 @@ def gate_name(reason: str) -> str:
         return "response-format"
     if NOTES_MARKER in reason:
         return "notes"
+    if MENU_MARKER in reason:
+        return "menu"
     if SPEC_MARKER in reason:
         return "spec"
     if "farplane-continuation" in reason:
