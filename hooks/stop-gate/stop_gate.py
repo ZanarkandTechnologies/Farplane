@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The one blocking Stop gate: spec, notes, menu, visual, then the keep-working push.
+"""The one blocking Stop gate: spec, notes, menu, visual, placed, then the keep-working push.
 
 Each stop returns at most one block. By default no check polices the wording of
 an answer (Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont
@@ -41,13 +41,14 @@ import response_format  # noqa: E402
 from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, NAMED_ASK, ends_on_menu  # noqa: E402,F401
 import thread_notes  # noqa: E402
 from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, active_hours, visual_reason  # noqa: E402
+from placement import PLACED_MARKER, code_files, edited_paths, placement_reason  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
 import evidence  # noqa: E402
 
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
-ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "continuation", "format"})
-DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "continuation"})
+ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "placed", "continuation", "format"})
+DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"})
 RECAP_SCRIPT = ROOT / "skills" / "qa" / "scripts" / "recap_video.py"
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
@@ -208,6 +209,31 @@ def visual_gate(payload: dict) -> dict | None:
     return {"decision": "block", "reason": reason} if reason else None
 
 
+def placed_gate(payload: dict) -> dict | None:
+    """Once per user turn, free: a reply that changed code names the layer that owns each
+    change and why not the next one (Kenji, 8 Dec 2026)."""
+    path = payload.get("transcript_path")
+    if not isinstance(path, str):
+        return None
+    lines, _ = bounded_rollout_lines(Path(path))
+    paths: list[str] = []
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        entry = claude_entry(row)
+        if entry and entry[0] == "user":
+            break
+        if fed_back(row, PLACED_MARKER):
+            return None
+        paths += edited_paths(row)
+    reason = placement_reason(payload.get("last_assistant_message"), code_files(paths))
+    return {"decision": "block", "reason": reason} if reason else None
+
+
 def operator_asleep() -> bool:
     """Awake, the operator is there to say "continue"; a push only costs them a round."""
     try:
@@ -288,10 +314,17 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
             result = None
         if result:
             return result
+    if "placed" in checks and not credential_child:
+        try:
+            result = placed_gate(payload)
+        except (OSError, ValueError):
+            result = None
+        if result:
+            return result
     if "continuation" in checks and not credential_child and not operator_asleep():
         checks -= {"continuation"}
     if checks & {"continuation", "format"}:
-        return jev_gate(payload, checks - {"length", "spec", "notes", "menu", "visual"}, env,
+        return jev_gate(payload, checks - {"length", "spec", "notes", "menu", "visual", "placed"}, env,
                         credential_child=credential_child)
     return None
 
@@ -305,6 +338,8 @@ def gate_name(reason: str) -> str:
         return "menu"
     if VISUAL_MARKER in reason:
         return "visual"
+    if PLACED_MARKER in reason:
+        return "placed"
     if SPEC_MARKER in reason:
         return "spec"
     if "farplane-continuation" in reason:

@@ -128,6 +128,25 @@ to find the general rule from a bandage:
 
   Prefer the general rule; when you ship a bandage, label it `Fix: bandage`,
   name the general rule, and build it inside the same task without asking.
+- **Right owner, right layer (Kenji, 8 Dec 2026):** Before a fix or feature,
+  read the whole owning module, find the layer that owns the decision, put it
+  there once, and reuse its shared definitions. In software with an agent in it:
+
+```text
+prompt    judgment: what a thing is, which option; tips and common mistakes
+tools     exact actions and measurements the agent calls (build a door, measure a wall)
+data      one typed definition (taxonomy, kinds, shared values) read by prompt and code
+code      wiring: gives the prompt context, checks the reply's shape, runs the tools
+reviewer  scores the result and sends it back to the agent to fix
+bandage   code that overrides the model's answer afterwards (size threshold, per-kind
+          fallback, cleanup rule): move it into the prompt's tips and tune at $0
+          until the new case and the saved cases pass
+```
+
+  Every reply that changed code says, per change, `Placed: <change> -> <layer
+  and file>; not <next-best layer> because <why>`. For a refactor or new
+  module, show the layers, file tree before and after, function signatures and
+  the data at each step as one picture.
 - **Research taste & verdicts:**
 
 ```text
@@ -314,8 +333,9 @@ wording after you, so a miss reaches the user as sent.
 4. **Formulas and templates only when triggered.** Use `Facts / Theory / Wrong
    if / Sure / Bug / Fix` on bugs and surprising results, the bet decision table
    when comparing options/bets, and `Before / After / Example` + `Verified:` +
-   `Limit:` + `Grounding:` on finished changes. Do not force report templates
-   into ordinary discussion or stack labels on trivial replies.
+   `Limit:` + `Grounding:` on finished changes, plus `Placed:` when code
+   changed. Do not force report templates into ordinary discussion or stack
+   labels on trivial replies.
 5. **Next steps by gain.** Title any offered next step by what it unlocks or
    saves, never by the task name — and if it is in scope, do it instead of
    offering it.

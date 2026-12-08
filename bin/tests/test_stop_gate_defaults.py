@@ -18,7 +18,7 @@ class DefaultChecksTests(unittest.TestCase):
     def test_by_default_no_check_polices_the_wording(self):
         # Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont cature
         # bottom line with the hooks" (1,112 length and format send-backs that week).
-        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "menu", "visual", "continuation"}))
+        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"}))
         payload = {"hook_event_name": "Stop", "last_assistant_message": "word " * 600}
         with patch.object(stop_gate, "load_runtime_env", return_value={}), \
                 patch.object(stop_gate, "operator_asleep", return_value=False), \
@@ -94,6 +94,34 @@ class DefaultChecksTests(unittest.TestCase):
         path = Path(folder) / "t.jsonl"
         path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
         return stop_gate.visual_gate({"last_assistant_message": final, "transcript_path": str(path)})
+
+    def placed_case(self, final, calls):
+        rows = [{"type": "user", "message": {"role": "user", "content": "fix the door rule"}}]
+        rows += [{"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "name": name, "input": args}]}} for name, args in calls]
+        folder = tempfile.mkdtemp()
+        path = Path(folder) / "t.jsonl"
+        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+        return stop_gate.placed_gate({"last_assistant_message": final, "transcript_path": str(path)})
+
+    def test_a_code_change_without_a_placed_line_goes_back_once(self):
+        # Kenji, 8 Dec 2026: "where does rule stay? ... why not other owners?" (~60 asks in 14 days).
+        edit = ("Edit", {"file_path": "/repo/pipeline/doors/classify.ts"})
+        result = self.placed_case("Fixed the double door.", [edit])
+        self.assertEqual(stop_gate.gate_name(result["reason"]), "placed")
+        self.assertIn("classify.ts", result["reason"])
+        self.assertIsNone(self.placed_case(
+            "Fixed.\n**Placed:** door kind -> prompt tips in `doorPrompt.ts`; not code, a size rule guesses",
+            [edit]))
+        patch = ("apply_patch", {"command": "*** Begin Patch\n*** Update File: agent/instructions.md\n+tip"})
+        self.assertIsNotNone(self.placed_case("Moved the tip.", [patch]))
+
+    def test_docs_tests_and_no_edit_replies_pass(self):
+        for calls in ([("Edit", {"file_path": "/repo/README.md"})],
+                      [("Write", {"file_path": "/repo/src/door.test.ts"})],
+                      [("Bash", {"command": "ls"})]):
+            with self.subTest(calls=calls):
+                self.assertIsNone(self.placed_case("Done.", calls))
 
     def test_a_work_reply_without_a_visual_goes_back_once(self):
         # Kenji, 6 Dec 2026: "visuals are very important ... should be on all threads".
