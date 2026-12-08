@@ -178,16 +178,20 @@ def has_before_after(final: str) -> bool:
     return bool(_BEFORE.search(final) and _AFTER.search(final))
 
 
-# The contract's own reply shapes (runtimes/AGENTS.md, "Same page first" and "Show
-# the theory"). 16 Nov 2026: a bug report with Facts, Theory, Plan and Concerns was
-# sent back for a Before / After template, and the thread printed its answer twice.
+# The contract's own reply shapes (runtimes/AGENTS.md, "Same page first" and "Root
+# cause + Facts & Theory"). 16 Nov 2026: a bug report with Facts, Theory, Plan and
+# Concerns was sent back for a Before / After template, and the thread printed its
+# answer twice. Supports both colon lines and Markdown table rows (8 Dec 2026).
 _SAME_PAGE_LABEL = re.compile(
-    r"(?im)^[\s>*_`#-]*(got it|plan|concerns|facts|theory|wrong if)[*_`]*\s*:")
+    r"(?im)^(?:[\s>*_`#-]*(got it|plan|concerns|facts|theory|wrong if)[*_`]*\s*:"
+    r"|\s*\|\s*[*_`]{0,2}(got it|plan|concerns|facts|theory|wrong if)[*_`]{0,2}\s*\|)"
+)
 
 
 def has_same_page(final: str) -> bool:
-    """Two or more of the same-page or theory labels, each opening a line."""
-    return len({found.lower() for found in _SAME_PAGE_LABEL.findall(final)}) >= 2
+    """Two or more of the same-page or theory labels, each opening a line or table row."""
+    labels = {(a or b).lower() for a, b in _SAME_PAGE_LABEL.findall(final)}
+    return len(labels) >= 2
 
 
 # Only change reports carry the delta; a status relay or an answer in a turn

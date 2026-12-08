@@ -252,6 +252,23 @@ class StopGateTests(unittest.TestCase):
                 answers = {"shape": {"choice": shape}, f"gap::{gap}": {"noul": 0.9}}
                 _, gaps = response_format.select_gaps(answers, files_changed=False, final=reply)
                 self.assertEqual(gaps, [])
+        # Markdown table form of Facts / Theory / Wrong if is recognized too (8 Dec 2026).
+        table_reply = (
+            "Confirmed: window edge check missed the 3-col sash.\n\n"
+            "| Field | Detail |\n"
+            "| --- | --- |\n"
+            "| **Facts** | `shell.mjs:40` ships 2 cols; photo 00057 shows 3 cols. |\n"
+            "| **Theory** | Angle filter masks oblique muntins and averages away 1-view defects. |\n"
+            "| **Wrong if** | Removing the filter makes Turn 1 emit 3 cols without text critique. |\n"
+            + "More detail. " * 10
+        )
+        self.assertTrue(response_format.has_same_page(table_reply))
+        _, gaps = response_format.select_gaps(
+            {"shape": {"choice": "proposed_change"}, "gap::before_after_example": {"noul": 0.9}},
+            files_changed=False,
+            final=table_reply,
+        )
+        self.assertEqual(gaps, [])
         # One label is not the shape, and a finished change still shows its delta.
         plain = "Plan: wait for the swap before mounting the provider. " + "More detail here. " * 20
         _, gaps = response_format.select_gaps({"shape": {"choice": "proposed_change"}}, files_changed=False, final=plain)

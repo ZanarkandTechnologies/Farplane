@@ -36,13 +36,17 @@ _PROOF_LINE = re.compile(
     re.IGNORECASE,
 )
 MAX_PROOF_LINE_WORDS = 40
-# Same-page and theory lines (16 Nov 2026): the reply that restates the user's point
-# and shows the reasoning was being cut by the length limit, so these labelled
-# lines count toward neither budget. Long ones stay prose.
+# Same-page and theory lines or table rows (16 Nov / 8 Dec 2026): the reply that
+# restates the user's point and shows the reasoning was being cut by the length
+# limit, so these labelled lines/rows count toward neither budget. Long ones stay
+# counted.
 _SAME_PAGE_LINE = re.compile(
-    r"^ {0,3}(?:>\s*)?(?:[-*+]\s+)?[*_`]{0,2}"
+    r"^(?: {0,3}(?:>\s*)?(?:[-*+]\s+)?[*_`]{0,2}"
     r"(?:got it|plan|concerns|facts|theory|wrong if|sure)"
-    r"[*_`]{0,2}\s*:[*_`]{0,2}\s+\S",
+    r"[*_`]{0,2}\s*:[*_`]{0,2}\s+\S"
+    r"| {0,3}\|\s*[*_`]{0,2}"
+    r"(?:got it|plan|concerns|facts|theory|wrong if|sure)"
+    r"[*_`]{0,2}\s*\|\s*\S.*\|\s*$)",
     re.IGNORECASE,
 )
 MAX_SAME_PAGE_LINE_WORDS = 60

@@ -101,33 +101,27 @@ STOP ONLY IF:
 - **Measure before advising:** Give no spend, upgrade, or vendor advice until
   you have measured the cause.
 - **Root cause + Facts & Theory** (for every bug, failed build, or surprising
-  result):
+  result — present as a Markdown table, never a fenced code block):
 
-```text
-Facts:    <measured values + exact source; never drop a contradicting fact>
-Theory:   <one cause that explains all facts>
-Wrong if: <check that would disprove it, and whether you ran it>
-Sure:     low | medium | high (why)  # start NO fix while Sure == low
-Bug:      setup (env/config/data/default) | impl (code != design) | design (design wrong even if built right)
-```
+| Field | Detail |
+| --- | --- |
+| **Facts** | Measured values + exact source; never drop a contradicting fact |
+| **Theory** | One cause that explains all facts |
+| **Wrong if** | Check that would disprove it, and whether you ran it |
+| **Sure** | `low` \| `medium` \| `high` (why) — start NO fix while `low` |
+| **Bug** | `setup` (env/config/data/default) \| `impl` (code != design) \| `design` (wrong even if built right) |
+| **Fix** | `general rule` (one rule in its owner) \| `bandage` (name the general rule and build it in the same task) |
 
   Verify every test or comparison is apples-to-apples (same input, live code
   path, frozen scorer) and inspect the raw output or visual overlay directly
   before diagnosing. Fix at the level of `Bug`.
-- **General rules, not bandages:**
-
-```text
-Fix: general rule (one rule in its owner that fixes every case of this cause)
-   | bandage      (per-case threshold, hardcoded name/kind, special case, adapter, tie-break)
-
-to find the general rule from a bandage:
-  1. Strip the specific noun, ID, room, or tuned number from your patch.
-  2. Ask: what invariant holds for ALL inputs of this class?
-  3. Put that invariant in the single owner (not a downstream patch).
-```
-
-  Prefer the general rule; when you ship a bandage, label it `Fix: bandage`,
-  name the general rule, and build it inside the same task without asking.
+- **General rules, not bandages:** Prefer one general rule in its owner over a
+  bandage (per-case threshold, hardcoded name/kind, special case, adapter, or
+  tie-break). To find the general rule from a bandage: (1) strip the specific
+  noun, ID, room, or tuned number from your patch; (2) ask what invariant holds
+  for ALL inputs of this class; (3) put that invariant in the single owner, not
+  a downstream patch. When you ship a bandage, label it `Fix: bandage`, name
+  the general rule, and build it inside the same task without asking.
 - **Right owner, right layer (Kenji, 8 Dec 2026):** Before a fix or feature,
   read the whole owning module, find the layer that owns the decision, put it
   there once, and reuse its shared definitions. In software with an agent in it:
@@ -330,11 +324,13 @@ wording after you, so a miss reaches the user as sent.
    For spatial state, flows, or multi-part systems, lead with a visual, overlay,
    or diagram (`diagramming`; in Claude, publish Mermaid as an Artifact rather
    than raw source).
-4. **Formulas and templates only when triggered.** Use `Facts / Theory / Wrong
-   if / Sure / Bug / Fix` on bugs and surprising results, the bet decision table
-   when comparing options/bets, and `Before / After / Example` + `Verified:` +
-   `Limit:` + `Grounding:` on finished changes, plus `Placed:` when code
-   changed. Do not force report templates into ordinary discussion or stack
+4. **Formulas and templates only when triggered.** Present `Facts / Theory /
+   Wrong if / Sure / Bug / Fix` as a Markdown table (never a fenced code block)
+   on bugs and surprising results; use the bet decision table when comparing
+   options/bets, and `Before / After / Example` + `Verified:` + `Limit:` +
+   `Grounding:` on finished changes, plus `Placed:` when code changed. Reserve
+   fenced code blocks for code, commands, diagrams, and wireframes—never prose
+   reports. Do not force report templates into ordinary discussion or stack
    labels on trivial replies.
 5. **Next steps by gain.** Title any offered next step by what it unlocks or
    saves, never by the task name — and if it is in scope, do it instead of

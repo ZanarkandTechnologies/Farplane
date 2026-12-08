@@ -60,6 +60,15 @@ class ResponseMeasureTests(unittest.TestCase):
         huge = measure_response("Pick A.\n\n" + table + "\n| C | " + "word " * 1300 + "|")
         self.assertIn("total_words", huge.violations(500, 50))
         self.assertEqual(measure_response("a | b").table_rows, 0)
+        ft_table = (
+            "| Field | Detail |\n"
+            "| --- | --- |\n"
+            "| **Facts** | " + "word " * 40 + "|\n"
+            "| **Theory** | " + "word " * 40 + "|\n"
+        )
+        ft_result = measure_response("Confirmed.\n\n" + ft_table)
+        self.assertEqual(ft_result.prose_words, 1)
+        self.assertLess(ft_result.total_words, 20)
 
     def test_closed_mermaid_block_is_excluded(self) -> None:
         markdown = "Result.\n```mermaid\nflowchart LR\nA --> B\n```"

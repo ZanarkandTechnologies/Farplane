@@ -32,6 +32,16 @@ class FinalResponseGateTests(unittest.TestCase):
         # 16 Nov 2026: the length limit was cutting the restated point and the reasoning.
         lines = ["Got it: " + "word " * 50, "- **Theory:** " + "word " * 50, "`Wrong if:` " + "word " * 50]
         self.assertIsNone(gate.gate_response(self.payload("\n".join(lines + ["one two"])), 3, 2))
+        # 8 Dec 2026: Markdown table rows for Facts / Theory / Wrong if / Sure get the same exemption.
+        table_lines = [
+            "| Field | Detail |",
+            "| --- | --- |",
+            "| **Facts** | " + "word " * 40 + "|",
+            "| **Theory** | " + "word " * 40 + "|",
+            "| **Wrong if** | " + "word " * 40 + "|",
+            "| **Sure** | high |",
+        ]
+        self.assertIsNone(gate.gate_response(self.payload("\n".join(table_lines + ["one two"])), 3, 2))
         hidden = "Plan: " + "word " * 80
         self.assertIsNotNone(gate.gate_response(self.payload(hidden), 3, 2))
 
