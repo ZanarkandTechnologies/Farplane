@@ -116,6 +116,15 @@ class DefaultChecksTests(unittest.TestCase):
         patch = ("apply_patch", {"command": "*** Begin Patch\n*** Update File: agent/instructions.md\n+tip"})
         self.assertIsNotNone(self.placed_case("Moved the tip.", [patch]))
 
+    def test_a_reply_reporting_or_proposing_code_goes_back_too(self):
+        # Most asks followed turns that changed code by shell, subagent or PR, or proposed a rule.
+        ls = [("Bash", {"command": "git push"})]
+        for final in ("The review fixes are on PR #3181. Waiting on Kenji: done to merge.",
+                      "One rule in the join prompt changes. Want me to build that?"):
+            with self.subTest(final=final):
+                self.assertIsNotNone(self.placed_case(final, ls))
+        self.assertIsNone(self.placed_case("It was cut on 24 Oct; the walls look right now.", ls))
+
     def test_docs_tests_and_no_edit_replies_pass(self):
         for calls in ([("Edit", {"file_path": "/repo/README.md"})],
                       [("Write", {"file_path": "/repo/src/door.test.ts"})],

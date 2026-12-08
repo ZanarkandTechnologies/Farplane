@@ -19,6 +19,12 @@ CODE_FILE = re.compile(
 NOT_PLACED = re.compile(r"(?i)(?:\.test\.|\.spec\.|_test\.|/tests?/|__tests__/|/e2e/|/fixtures?/|(?:^|/)test_)")
 PLACED_LINE = re.compile(r"(?im)^[\s>*+|-]*[*_`]{0,2}placed[*_`]{0,2}\s*[:|]")
 PATCH_FILE = re.compile(r"(?m)^\*\*\* (?:Add|Update) File: (.+)$")
+# The reply reports or proposes a code change made elsewhere (shell, subagent, worktree, PR).
+# Replayed 8 Dec on the 32 turns before Kenji's owner asks: direct edits caught 1, this 19+.
+TALKS_CODE = re.compile(
+    r"(?ix)(?:\bPR\s*\#?\d{2,}|\#\d{3,}\b|/pull/\d+|\bcommit(?:ted)?\s+`?[0-9a-f]{7,}"
+    r"|\b[\w-]+\.(?:py|tsx?|jsx?|mjs|go|rs|swift|vue|svelte|sql)\b"
+    r"|\b(?:the|this|a|one|new|that)\s+(?:[\w-]+\s+){0,3}rule\b|\bin\s+the\s+(?:\w+\s+)?prompt\b)")
 
 
 def edited_paths(row: dict) -> list[str]:
@@ -46,15 +52,17 @@ def code_files(paths: list[str]) -> list[str]:
 
 
 def placement_reason(final: object, changed: list[str]) -> str | None:
-    """The nudge, or None when no code changed or the reply already places it."""
-    if not changed or not isinstance(final, str) or not final.strip() or PLACED_LINE.search(final):
+    """The nudge, or None when no code changed or was named, or the reply already places it."""
+    if not isinstance(final, str) or not final.strip() or PLACED_LINE.search(final):
         return None
-    names = ", ".join(changed[:6]) + (" …" if len(changed) > 6 else "")
+    if not (changed or TALKS_CODE.search(final)):
+        return None
+    names = (", ".join(changed[:6]) + (" …" if len(changed) > 6 else "")) or "named in the reply"
     return (
         f"#### Say where it lives\n\n{PLACED_MARKER}\n\n"
-        f"- **Seen:** This turn changed code ({names}) and the reply does not say which layer "
-        "owns each change.\n"
-        "- **Do:** Add one `Placed:` line per change: `<change> -> <layer and file>; not <the "
+        f"- **Seen:** This reply changes or proposes code ({names}) and does not say which "
+        "layer owns each change.\n"
+        "- **Do:** Add one `Placed:` line per change, made or proposed: `<change> -> <layer and file>; not <the "
         "next-best layer> because <why>`. In software with an agent in it the layers are: prompt "
         "(judgment, tips, common mistakes), tools (exact actions and measurements), shared data "
         "(one typed definition), code (wiring, context, checking the reply's shape), reviewer "

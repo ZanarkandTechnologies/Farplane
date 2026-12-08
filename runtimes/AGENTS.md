@@ -143,8 +143,8 @@ bandage   code that overrides the model's answer afterwards (size threshold, per
           until the new case and the saved cases pass
 ```
 
-  Every reply that changed code says, per change, `Placed: <change> -> <layer
-  and file>; not <next-best layer> because <why>`. For a refactor or new
+  Every reply that changes or proposes code says, per change, `Placed: <change>
+  -> <layer and file>; not <next-best layer> because <why>`. For a refactor or new
   module, show the layers, file tree before and after, function signatures and
   the data at each step as one picture.
 - **Research taste & verdicts:**
