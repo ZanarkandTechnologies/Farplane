@@ -16,15 +16,25 @@ PLACED_MARKER = "<!-- farplane-placed:v1 -->"
 CODE_FILE = re.compile(
     r"\.(?:py|ts|tsx|js|jsx|mjs|cjs|go|rs|swift|kt|java|rb|cs|vue|svelte|sql|sh)$"
     r"|(?:prompt|instructions)[\w.-]*\.(?:md|txt)$", re.I)
-NOT_PLACED = re.compile(r"(?i)(?:\.test\.|\.spec\.|_test\.|/tests?/|__tests__/|/e2e/|/fixtures?/|(?:^|/)test_)")
+NOT_PLACED = re.compile(
+    r"(?i)(?:\.test\.|\.spec\.|_test\.|/tests?/|__tests__/|/e2e/|/fixtures?/|(?:^|/)test_"
+    r"|/(?:private/)?tmp/|/scratchpad/|/\.farplane/|/var/folders/)")
 PLACED_LINE = re.compile(r"(?im)^[\s>*+|-]*[*_`]{0,2}placed[*_`]{0,2}\s*[:|]")
 PATCH_FILE = re.compile(r"(?m)^\*\*\* (?:Add|Update) File: (.+)$")
-# The reply reports or proposes a code change made elsewhere (shell, subagent, worktree, PR).
-# Replayed 8 Dec on the 32 turns before Kenji's owner asks: direct edits caught 1, this 19+.
+# The reply explicitly reports or proposes a code, PR, commit, rule, or prompt change
+# (e.g. via shell, subagent, or PR). Tightened 9 Dec 2026 after passive filename/hex/PR
+# mentions (`Three.js`, `#373638`, `awin-feed.ts`, "only in your open PR #3228") caused
+# 68 of 95 (72%) stop-hook fires on turns that edited zero code files.
+_PR_REF = r"(?:PR\s*(?:\[)?\#?\d{2,}(?:\]\([^)]+\))?|\#\d{3,}\b)"
 TALKS_CODE = re.compile(
-    r"(?ix)(?:\bPR\s*\#?\d{2,}|\#\d{3,}\b|/pull/\d+|\bcommit(?:ted)?\s+`?[0-9a-f]{7,}"
-    r"|\b[\w-]+\.(?:py|tsx?|jsx?|mjs|go|rs|swift|vue|svelte|sql)\b"
-    r"|\b(?:the|this|a|one|new|that)\s+(?:[\w-]+\s+){0,3}rule\b|\bin\s+the\s+(?:\w+\s+)?prompt\b)")
+    r"(?ix)("
+    r"\b(?:opened|created|pushed|merged|updated|shipped|landed|fixes\s+are\s+on|combined)\s+(?:a\s+|the\s+|as\s+)?" + _PR_REF +
+    r"|\bPR\s*(?:\[)?\#?\d{2,}(?:\]\([^)]+\))?\s+(?:is\s+(?:open|up|ready|merged)|adds|fixes|moves|changes|removes|replaces)"
+    r"|\bcommit(?:ted)?\s+`?[0-9a-f]{7,}\b"
+    r"|\b(?:add|move|put|change|remove|drop|update|keep|fix|rewrite|replace|split|wire)\w*\s+(?:[\w`'-]+\s+){0,4}(?:rule|prompt|layer|hook|validator)\b"
+    r"|\b(?:one|new|this|that)\s+(?:[\w-]+\s+){0,2}rule\s+(?:in\s+the\s+|changes?\b|moves?\b|goes\b|lives\b|belongs\b)"
+    r"|\b(?:move|put|keep|fix)\w*\s+(?:it|this|that|them)\s+in\s+the\s+(?:\w+\s+)?prompt\b"
+    r")")
 
 
 def edited_paths(row: dict) -> list[str]:

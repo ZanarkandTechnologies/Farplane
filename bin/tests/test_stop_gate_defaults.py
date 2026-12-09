@@ -120,14 +120,27 @@ class DefaultChecksTests(unittest.TestCase):
         # Most asks followed turns that changed code by shell, subagent or PR, or proposed a rule.
         ls = [("Bash", {"command": "git push"})]
         for final in ("The review fixes are on PR #3181. Waiting on Kenji: done to merge.",
-                      "One rule in the join prompt changes. Want me to build that?"):
+                      "PR [#3405](https://github.com/eddison-io/oures/pull/3405) is open into dev.",
+                      "Shipped in commit `fc284c56`.",
+                      "One rule in the join prompt changes. Want me to build that?",
+                      "We should move that rule into the prompt."):
             with self.subTest(final=final):
                 self.assertIsNotNone(self.placed_case(final, ls))
-        self.assertIsNone(self.placed_case("It was cut on 24 Oct; the walls look right now.", ls))
+        # Passive mentions (filenames, libraries, hex colors, existing PRs, status updates) pass (9 Dec 2026).
+        for passive in ("It was cut on 24 Oct; the walls look right now.",
+                        "Only about half come from Awin (`awin-feed.ts`).",
+                        "The redirect is only in your open PR [#3228](https://github.com/eddison-io/oures/pull/3228).",
+                        "Background is #373638 and Three.js renders it.",
+                        "I changed no Studio code (`server.ts`).",
+                        "Still waiting on the runs (the same style rule applies)."):
+            with self.subTest(passive=passive):
+                self.assertIsNone(self.placed_case(passive, ls))
 
-    def test_docs_tests_and_no_edit_replies_pass(self):
+    def test_docs_tests_scratch_and_no_edit_replies_pass(self):
         for calls in ([("Edit", {"file_path": "/repo/README.md"})],
                       [("Write", {"file_path": "/repo/src/door.test.ts"})],
+                      [("Write", {"file_path": "/private/tmp/claude-501/scratchpad/window_ruler.ts"})],
+                      [("Write", {"file_path": "/repo/.farplane/thread-review/chart.py"})],
                       [("Bash", {"command": "ls"})]):
             with self.subTest(calls=calls):
                 self.assertIsNone(self.placed_case("Done.", calls))

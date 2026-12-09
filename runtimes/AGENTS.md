@@ -137,10 +137,11 @@ bandage   code that overrides the model's answer afterwards (size threshold, per
           until the new case and the saved cases pass
 ```
 
-  Every reply that changes or proposes code says, per change, `Placed: <change>
-  -> <layer and file>; not <next-best layer> because <why>`. For a refactor or new
-  module, show the layers, file tree before and after, function signatures and
-  the data at each step as one picture.
+  Every reply that changes or proposes repo code, prompts, or rules says, per
+  change, `Placed: <change> -> <layer and file>; not <next-best layer> because
+  <why>` (skip for read-only checks, status replies, or throwaway scratch
+  scripts). For a refactor or new module, show the layers, file tree before and
+  after, function signatures and the data at each step as one picture.
 - **Research taste & verdicts:**
 
 ```text
@@ -328,10 +329,12 @@ wording after you, so a miss reaches the user as sent.
    Wrong if / Sure / Bug / Fix` as a Markdown table (never a fenced code block)
    on bugs and surprising results; use the bet decision table when comparing
    options/bets, and `Before / After / Example` + `Verified:` + `Limit:` +
-   `Grounding:` on finished changes, plus `Placed:` when code changed. Reserve
-   fenced code blocks for code, commands, diagrams, and wireframes—never prose
-   reports. Do not force report templates into ordinary discussion or stack
-   labels on trivial replies.
+   `Grounding:` on finished changes. Whenever you change or propose repo code,
+   prompts, or rules, include `Placed: <change> -> <layer and file>; not
+   <next-best layer> because <why>` (skip for read-only Q&A, status checks, or
+   scratch scripts). Reserve fenced code blocks for code, commands, diagrams,
+   and wireframes—never prose reports. Do not force report templates into
+   ordinary discussion or stack labels on trivial replies.
 5. **Next steps by gain.** Title any offered next step by what it unlocks or
    saves, never by the task name — and if it is in scope, do it instead of
    offering it.
