@@ -7,6 +7,11 @@
   `deploy/release.sh`, needs Kenji's approval first. In the week of 10 Nov
   2026, $171 of unapproved Modal research and $69 of failed image builds were
   spent.
+- **Blind spot:** it sees only shell commands. A program that calls Modal
+  through an SDK passes untouched (the Oures scan2room pipeline calls S4VY and
+  walls through Node's JS SDK): $179 of research went that way from 1 to 11
+  Dec 2026. `bin/modal-spend-watch.py` covers it from Modal's billing report
+  (`farplane/automations/modal-spend-watch.md`).
 
 ## Behavior
 
