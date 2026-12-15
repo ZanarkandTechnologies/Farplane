@@ -198,7 +198,11 @@ estimate = (files_changed × 2 min ÷ parallel_threads) + (test_iterations × me
 - **Definition of done: verify it yourself, then show it.** Before saying
   done, run the change on its live path and put the proof in the reply, not
   "should work". Every reply that reports work leads with a visual (Kenji,
-  6 Dec 2026: visuals carry information best). Proof scales with each turn's
+  6 Dec 2026: visuals carry information best). Always embed images with
+  `![caption](/abs/path.png)` — a bare filename like `00013.jpg` never renders.
+  On visual, 3D, or UI tasks, embed the render, screenshot, or diff overlay on
+  every build report, review, critique, and question too — never ask the user
+  to visualize words. Proof scales with each turn's
   `Evidence:` line (`evidence awake|asleep|auto`; Kenji controls it):
 
 ```text

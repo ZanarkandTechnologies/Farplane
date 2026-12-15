@@ -10,12 +10,18 @@ from __future__ import annotations
 from datetime import datetime
 import re
 
-# Anything the user sees as a picture: markdown image, a media file path, a Mermaid block,
-# or a published artifact link.
+# Anything the user actually sees rendered: a Markdown embed (![alt](path)), an
+# absolute video clip path (e.g. "Clip: /tmp/demo.mp4"), a Mermaid block, or a
+# published artifact link. Bare `.jpg`/`.png` filenames in prose NEVER render and
+# must not satisfy this check (15 Dec 2026: 11 of 38 missing-visual 3D turns typed
+# `.sparse.jpg` / `00013.jpg` in text with zero embeds and bypassed the hook).
 VISUAL = re.compile(
-    r"(?i)!\[[^\]]*\]\([^)]+\)|\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm)\b|```mermaid"
+    r"(?i)!\[[^\]]*\]\([^)]+\)"
+    r"|(?:^|[\s(])(?:/|~/)[^\s)`\"']+\.(?:mp4|mov|webm)\b"
+    r"|```mermaid"
     r"|claude\.ai/\S*artifact")
-CLIP = re.compile(r"(?i)\.(?:mp4|mov|webm)\b")
+BARE_MEDIA = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm)\b")
+CLIP = re.compile(r"(?i)(?:!\[[^\]]*\]\([^)]+\.(?:mp4|mov|webm)\)|(?:^|[\s(])(?:/|~/)[^\s)`\"']+\.(?:mp4|mov|webm)\b)")
 # Tools that put a visual in front of the user without a path in the reply (T3 inline render).
 SHOWN_TOOL = re.compile(r"html_render$")
 VISUAL_MARKER = "<!-- farplane-visual:v1 -->"
@@ -46,7 +52,8 @@ def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, hou
     """The nudge for this stop, or None. Discussion replies (no work this turn) are exempt."""
     if not isinstance(final, str) or not final.strip():
         return None
-    if not (edited or (tooled and len(final.split()) >= MIN_REPORT_WORDS)):
+    mentions_unembedded_media = bool(BARE_MEDIA.search(final)) and not has_visual(final)
+    if not (edited or (tooled and (len(final.split()) >= MIN_REPORT_WORDS or mentions_unembedded_media))):
         return None
     need_visual = not (shown or has_visual(final))
     need_recap = hours >= RECAP_HOURS * (recaps + 1) and not CLIP.search(final)
@@ -58,12 +65,12 @@ def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, hou
     lines.append("")
     if need_visual:
         lines.append(
-            "- **Seen:** This turn did work and the reply shows no picture: no screenshot, "
-            "chart, diagram or clip.\n"
+            "- **Seen:** This turn did work (or named an image/clip) and the reply embeds no "
+            "picture: no `![caption](/abs/path.png)`, rendered chart, diagram or clip.\n"
             "- **Do:** Lead the reply with the one visual that carries the result: a screenshot "
-            "of a visible change, a chart of before/after numbers, or a small diagram of what "
-            "changed (rendered, not raw source where the app can show it). Embed it with its "
-            "absolute path. Keep the command output as the proof under it.")
+            "or render of a visible change, a chart of before/after numbers, or a small diagram "
+            "of what changed. Embed images with `![caption](/abs/path.png)` — a bare filename "
+            "like `00013.jpg` does not render. Keep the command output as the proof under it.")
     if need_recap:
         lines.append(
             f"- **Long thread:** About {hours:.0f} h of work so far. Make a recap clip of 60 s or "

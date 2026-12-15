@@ -160,6 +160,10 @@ class DefaultChecksTests(unittest.TestCase):
         self.assertIsNone(self.visual_case("It was cut on 24 Oct.", tool=None))
         self.assertIsNone(self.visual_case("It was cut on 24 Oct.", tool="Read"))
         self.assertIsNotNone(self.visual_case("word " * 200, tool="Bash"))
+        # Bare .jpg/.png mentions in prose never count as an embedded visual (15 Dec 2026).
+        self.assertIsNotNone(self.visual_case("Updated `.sparse.jpg` and `.diff.jpg` outputs."))
+        self.assertIsNotNone(self.visual_case("Room 9's `00013.jpg` still misses wall w4.", tool="Read"))
+        self.assertIsNotNone(self.visual_case("See /tmp/room9.png for the render.", tool="Bash"))
         # Once per user turn.
         nudge = {"type": "user", "message": {"role": "user",
                  "content": "Stop hook feedback:\n" + stop_gate.VISUAL_MARKER}}
