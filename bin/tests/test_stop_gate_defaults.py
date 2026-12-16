@@ -78,13 +78,13 @@ class DefaultChecksTests(unittest.TestCase):
         """A transcript: the user's ask, one tool call, then `minutes` of 1-minute rows."""
         import datetime as dt
         start = dt.datetime(2026, 12, 6, 9, tzinfo=dt.timezone.utc)
-        rows = [{"type": "user", "timestamp": start.isoformat(),
+        rows = [{"type": "user", "origin": {"kind": "human"}, "timestamp": start.isoformat(),
                  "message": {"role": "user", "content": "build it"}}]
         rows += [{"type": "assistant", "timestamp": (start + dt.timedelta(minutes=m)).isoformat(),
                   "message": {"role": "assistant", "content": [{"type": "text", "text": "working"}]}}
                  for m in range(1, minutes + 1)]
         rows += list(before)
-        rows += [{"type": "user", "timestamp": (start + dt.timedelta(minutes=minutes + 1)).isoformat(),
+        rows += [{"type": "user", "origin": {"kind": "human"}, "timestamp": (start + dt.timedelta(minutes=minutes + 1)).isoformat(),
                   "message": {"role": "user", "content": "next"}}]
         rows += list(extra)
         if tool:
@@ -164,6 +164,15 @@ class DefaultChecksTests(unittest.TestCase):
         self.assertIsNotNone(self.visual_case("Updated `.sparse.jpg` and `.diff.jpg` outputs."))
         self.assertIsNotNone(self.visual_case("Room 9's `00013.jpg` still misses wall w4.", tool="Read"))
         self.assertIsNotNone(self.visual_case("See /tmp/room9.png for the render.", tool="Bash"))
+        # Recycling an image path already shown in an earlier turn is rejected (16 Dec 2026).
+        prior_img = {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": "Here is ![stairs](/tmp/m13-stairs.png)"}]}}
+        recycled = self.visual_case("![stairs](/tmp/m13-stairs.png)\nMark 99 and 16 differ.",
+                                    tool="Read", before=[prior_img])
+        self.assertIsNotNone(recycled)
+        self.assertIn("already shown in an earlier turn", recycled["reason"])
+        # Adding a fresh image alongside a prior image passes.
+        self.assertIsNone(self.visual_case("![new](/tmp/marks-16-99.png)", tool="Read", before=[prior_img]))
         # Once per user turn.
         nudge = {"type": "user", "message": {"role": "user",
                  "content": "Stop hook feedback:\n" + stop_gate.VISUAL_MARKER}}

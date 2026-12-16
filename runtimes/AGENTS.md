@@ -200,10 +200,16 @@ estimate = (files_changed × 2 min ÷ parallel_threads) + (test_iterations × me
   "should work". Every reply that reports work leads with a visual (Kenji,
   6 Dec 2026: visuals carry information best). Always embed images with
   `![caption](/abs/path.png)` — a bare filename like `00013.jpg` never renders.
-  On visual, 3D, or UI tasks, embed the render, screenshot, or diff overlay on
-  every build report, review, critique, and question too — never ask the user
-  to visualize words. Proof scales with each turn's
-  `Evidence:` line (`evidence awake|asleep|auto`; Kenji controls it):
+  Before picking a visual, ask silently (never print the steps): **(1)** what
+  visual data do I have (check the area's Visual Data table if one exists)?
+  **(2)** what raw visual directly proves this answer (real photos, renders,
+  overlays, screenshots — never substitute an abstract ID chart or recycle a
+  prior turn's image)? **(3)** can the user read every spatial/object ID I name
+  (e.g. `mark 99`, `w17`, `#14`) directly on the image? Paint named IDs onto
+  the photo/plan or drop them. On visual, 3D, or UI tasks, embed the render,
+  screenshot, or diff overlay on every build report, review, critique, and
+  question too — never ask the user to visualize words. Proof scales with each
+  turn's `Evidence:` line (`evidence awake|asleep|auto`; Kenji controls it):
 
 ```text
 visible change          -> embedded screenshot of the result (before + after if subtle)

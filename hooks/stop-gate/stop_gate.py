@@ -40,7 +40,7 @@ from final_response_gate import (  # noqa: E402
 import response_format  # noqa: E402
 from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, NAMED_ASK, ends_on_menu  # noqa: E402,F401
 import thread_notes  # noqa: E402
-from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, active_hours, visual_reason  # noqa: E402
+from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, _iso_ts, active_hours, embedded_paths, visual_reason  # noqa: E402
 from placement import PLACED_MARKER, code_files, edited_paths, placement_reason  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
@@ -176,6 +176,25 @@ def tool_names(row: dict) -> list[str]:
     return []
 
 
+def _codex_role_text(row: dict) -> tuple[str, str] | None:
+    item = row.get("payload")
+    if not (isinstance(item, dict) and item.get("type") == "message"):
+        return None
+    role = item.get("role")
+    if role == "user":
+        meta = item.get("internal_chat_message_metadata_passthrough")
+        kinds = meta.get("content_item_kinds", []) if isinstance(meta, dict) else []
+        if isinstance(kinds, list) and "user.text" in kinds:
+            return "user", ""
+        return None
+    if role == "assistant":
+        parts = item.get("content")
+        if isinstance(parts, list):
+            text = "\n".join(str(p.get("text") or "") for p in parts if isinstance(p, dict) and p.get("text"))
+            return ("assistant", text) if text.strip() else None
+    return None
+
+
 def visual_gate(payload: dict) -> dict | None:
     """Once per user turn, free: a work reply leads with a visual, and a long thread gets a
     recap clip per 3 h of work (Kenji, 6 Dec 2026)."""
@@ -192,20 +211,30 @@ def visual_gate(payload: dict) -> dict | None:
         if isinstance(row, dict):
             rows.append((line, row))
     edited = tooled = shown = False
-    for line, row in reversed(rows):
-        entry = claude_entry(row)
+    turn_start_idx = 0
+    turn_start_ts: float | None = None
+    for idx in range(len(rows) - 1, -1, -1):
+        line, row = rows[idx]
+        entry = claude_entry(row) or _codex_role_text(row)
         if entry and entry[0] == "user":
+            turn_start_idx = idx
+            turn_start_ts = _iso_ts(row.get("timestamp"))
             break
         if fed_back(row, VISUAL_MARKER):
             return None
         edited = edited or edits_files(row)
         tooled = tooled or calls_tool(row)
         shown = shown or any(SHOWN_TOOL.search(name) for name in tool_names(row))
+    prior_embeds: set[str] = set()
+    for _, row in rows[:turn_start_idx]:
+        entry = claude_entry(row) or _codex_role_text(row)
+        if entry and entry[0] == "assistant":
+            prior_embeds |= embedded_paths(entry[1])
     stamps = [row["timestamp"] for _, row in rows if isinstance(row.get("timestamp"), str)]
     reason = visual_reason(
         payload.get("last_assistant_message"), edited=edited, tooled=tooled, shown=shown,
         hours=active_hours(stamps), recaps=sum(fed_back(row, RECAP_MARKER) for _, row in rows),
-        script=str(RECAP_SCRIPT))
+        script=str(RECAP_SCRIPT), prior_embeds=prior_embeds, turn_start_ts=turn_start_ts)
     return {"decision": "block", "reason": reason} if reason else None
 
 
