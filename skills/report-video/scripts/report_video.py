@@ -2,6 +2,7 @@
 """Build a voiced paper-collage report clip from plan.json.
 
 usage: report_video.py plan.json [--out DIR] [--no-render] [--reuse-voice]
+       report_video.py --join PART1.mp4 PART2.mp4 [...] --to FULL.mp4
 
 Steps: TTS take (treg, Gemini Flash TTS) -> transcript check (whisper-cli)
 -> scene starts from the voice's own pauses -> footage cuts (ffmpeg)
@@ -292,13 +293,32 @@ html, body {{ width:1920px; height:1080px; overflow:hidden; background:#efe4cc; 
 """
 
 
+def join(parts, to):
+    """Two-part reports: the bug part made at diagnosis + the ending made at resolution."""
+    for p in parts:
+        if not os.path.exists(p):
+            fail(f"part missing: {p}")
+    ins = sum((["-i", p] for p in parts), [])
+    chain = "".join(f"[{i}:v][{i}:a]" for i in range(len(parts)))
+    run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex",
+         f"{chain}concat=n={len(parts)}:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-c:a", "aac", to])
+    print(f"joined {len(parts)} parts, {duration(to):.1f} s\nfinal {to}")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("plan")
+    ap.add_argument("plan", nargs="?")
     ap.add_argument("--out")
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--reuse-voice", action="store_true")
+    ap.add_argument("--join", nargs="+", metavar="PART")
+    ap.add_argument("--to")
     a = ap.parse_args()
+    if a.join:
+        return join(a.join, a.to or fail("--join needs --to FULL.mp4"))
+    if not a.plan:
+        fail("give plan.json, or --join PART1.mp4 PART2.mp4 --to FULL.mp4")
     plan = load_plan(a.plan)
     out = os.path.abspath(a.out or os.path.join(os.path.dirname(os.path.abspath(a.plan)), "build"))
     for d in ("assets", "compositions", "work"):

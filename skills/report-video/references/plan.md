@@ -20,6 +20,8 @@ Sizes: `big` 110 px (130 px in a scene with no media), `mid` 76 px, `small` 40 p
 A scene fits about four rows; the script refuses one that overflows.
 With media the text column is about 800 px wide: keep big labels under 12 characters there.
 
+Two-part reports: one plan.json per part (`p1/plan.json` at diagnosis, `p2/plan.json` at resolution), then `report_video.py --join p1/build/<slug1>.mp4 p2/build/<slug2>.mp4 --to full.mp4`.
+
 Timing comes from the voice: scene N starts at the pause nearest its share of
 the words, so keep each scene's `say` whole sentences.
 

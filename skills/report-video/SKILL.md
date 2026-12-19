@@ -71,6 +71,13 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   long, labels overflow, no pause between scenes) is fixed in plan.json, not
   in the script. Changing only labels or media: rerun with `--reuse-voice`.
 
+  Two-part reports (a bug filed now, fixed later, as in auto-fix): part 1 is
+  made at diagnosis and ends on what is still open (amber stamp, e.g.
+  LOOKING INTO IT); part 2 is its own plan.json, made at resolution, and
+  starts on the answer (green or red stamp). Each part keeps 3-7 scenes and
+  the same voice. Join them with
+  `report_video.py --join part1.mp4 part2.mp4 --to full.mp4`.
+
   Assert:
   - The script prints `check: passed`, a transcript match of at least 0.85, and the MP4 path.
 - [ ] **N4 — Look at the sheet, then hand back.**
@@ -91,6 +98,9 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   version starts on the complaint in frame one.
 - Showing only "rug" working would have hidden that "rugs" still failed until
   the release; the amber NOT YET scene kept the report honest.
+- The rage-click report on the country flag (19 Dec) was built in two parts:
+  12.7 s made when the issue came in, 17.3 s made once it turned out to be a
+  bot, joined into one 30 s clip.
 - Putting every scene in one HTML file failed `hyperframes check` (videos in
   timed wrappers show the wrong frames); the script writes one file per scene.
 
