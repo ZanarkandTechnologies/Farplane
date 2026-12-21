@@ -46,11 +46,17 @@ class DefaultChecksTests(unittest.TestCase):
             # A bare Waiting-on line hid 6 of 19 missed menus (6 Dec 2026 thread review).
             "Waiting on Kenji: fix those two here, or archive and leave them?",
             "OK to record new saved-room answers (item 1)?",
+            # A reason word without the tag, and a tag that is not a STOP reason (21 Dec 2026).
+            "Waiting on Kenji: approve the $12 GPU run?",
+            "Waiting on Kenji: [feature] should I add the `dupe` mode to the MCP search?",
         ]
         plain = [
             "Shipped the parser; 41 tests pass.",
-            "Two hero directions are on the board.\nWaiting on Kenji: which look should the hero design take, A or B?",
-            "Waiting on Kenji: approve the $12 GPU run?",
+            "Two hero directions are on the board.\nWaiting on Kenji: [design] which look should the hero design take, A or B?",
+            "Waiting on Kenji: [spend] approve the $12 GPU run?",
+            # Sent back on 20 Dec only because "allowance" was not on the old keyword list.
+            "**Waiting on Kenji:** [spend] OK to run auto-fix on `oures-vps` on your Codex allowance?",
+            "Waiting on Kenji (data loss): OK to trim the old job history?",
         ]
         for final, blocked in [(m, True) for m in menus] + [(p, False) for p in plain]:
             payload = {"hook_event_name": "Stop", "last_assistant_message": final}

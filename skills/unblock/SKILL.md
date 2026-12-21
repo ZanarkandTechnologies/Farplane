@@ -112,8 +112,8 @@ returns: finish line, ranked bets, blocks table, touch test result, or next move
   `truly empty -> Waiting on Kenji line | Yes row -> one notify message`
 
   Rule: When the list is truly empty, write the goal, what was done and every
-  waiting bet, then make the last line `Waiting on Kenji: <the one action that
-  frees the most work>`; pick one even when several remain. Thread Sweeper delivers it, held until morning; outside
+  waiting bet, then make the last line `Waiting on Kenji: [<reason>] <the one
+  action that frees the most work>`; pick one even when several remain. Thread Sweeper delivers it, held until morning; outside
   the Claude app, send it with `notify`. A row marked Yes uses `notify` with
   intent `blocker` straight away.
 

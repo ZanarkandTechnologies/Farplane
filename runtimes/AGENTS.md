@@ -309,7 +309,9 @@ Load the owning skill before improvising when a trigger matches:
   never foreground `sleep` or `until`/`while … sleep`. Never block a turn on a
   `start_session` offer card.
 - **Waiting on the user:** Only for a STOP condition in `Interpret intent and
-  authority`. End with one line `Waiting on Kenji: <the one action>`, pin the
+  authority`. End with one line `Waiting on Kenji: [<reason>] <the one action>`,
+  reason = design | spend | data loss | publish | live | login (a sign-in only
+  Kenji can do); if none truly fits, decide and do it. Then pin the
   thread in Claude (`mcp__ccd_sidebar__set_pinned`, `self`; unpin at next
   message), and if the answer lands outside chat (PR merge, push, file), start a
   background until-loop so you resume within a minute.

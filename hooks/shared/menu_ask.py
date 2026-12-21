@@ -17,22 +17,24 @@ MENU_ASK = re.compile(
 
 
 MENU_MARKER = "<!-- farplane-menu:v1 -->"
-# A real ask (a design call he owns, spend over the limit, publishing, deleting) closes on a
-# `Waiting on Kenji:` line that names that reason; 6 of 19 missed menus hid behind a bare one.
-NAMED_ASK = re.compile(
-    r"(?im)^\W*waiting on (?:kenji|you|the user)\b[^\n]*(?:\$\s*\d|spend|cost|pay|publish|post\b|"
-    r"message|email|send\b|delete|irreversib|live\b|production|prod\b|dns\b|design|look\b|feel\b|"
-    r"colou?r|layout|style|brand|password|"
-    r"log ?in|sign ?in|credential)")
+# A real ask names its STOP reason as a tag; the agent judges which one applies, this only
+# checks a tag is there. It replaced a keyword list that sent back real asks worded another
+# way ("allowance", "migration"; Kenji, 21 Dec 2026). Reasons, not actions: the STOP list in
+# runtimes/AGENTS.md plus sign-ins only he can do.
+STOP_REASONS = ("design", "spend", "data loss", "publish", "live", "login")
+TAGGED_ASK = re.compile(
+    r"(?im)^\W*waiting on (?:kenji|you|the user)\W{1,6}(?:" + "|".join(STOP_REASONS) + r")\s*[\])]")
 MENU_NUDGE = (
     f"#### Rank, don't menu\n\n{MENU_MARKER}\n\n"
     "- **Seen:** Your answer ends by asking the user to pick a next step or its order.\n"
     "- **Do instead:** Score each option `value = gain × odds ÷ (cost_$ + hours)`, run "
     "the best one now, then the next while each stays worth it. Say the order and "
     "why in one line.\n"
-    "- **Ask only when:** It is a design call the user owns (look, feel, product "
-    "direction) or hits a STOP line (spend over the limit, irreversible loss, "
-    "publishing as them). Then end with `Waiting on Kenji: <the choice and that reason>`.\n"
+    "- **Ask only when:** One of these is really the reason: `design` (look, feel, product "
+    "direction), `spend` (over the limit, or his Codex allowance), `data loss` (irreversible), "
+    "`publish` (posting or messaging as him or a company), `live` (turning off or changing "
+    "something live that others use), `login` (a sign-in only he can do). Then end with the tag: "
+    "`Waiting on Kenji: [spend] <the one choice>`. If none fits, pick the best option and do it.\n"
     "- **Return:** Do not mention this gate."
 )
 
@@ -41,4 +43,4 @@ def ends_on_menu(final: object) -> bool:
     if not isinstance(final, str):
         return False
     tail = final.strip()[-600:]
-    return bool(MENU_ASK.search(tail)) and not NAMED_ASK.search(tail)
+    return bool(MENU_ASK.search(tail)) and not TAGGED_ASK.search(final)

@@ -38,7 +38,7 @@ from final_response_gate import (  # noqa: E402
     configured_max_prose_words, gate_response,
 )
 import response_format  # noqa: E402
-from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, NAMED_ASK, ends_on_menu  # noqa: E402,F401
+from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, ends_on_menu  # noqa: E402,F401
 import thread_notes  # noqa: E402
 from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, _iso_ts, active_hours, embedded_paths, visual_reason  # noqa: E402
 from placement import PLACED_MARKER, code_files, edited_paths, placement_reason  # noqa: E402
