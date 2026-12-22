@@ -1,6 +1,6 @@
 ---
 name: report-video
-description: "Use for \"make a bug report video\", \"video update for the team\", \"show the team the fix\" or \"feature update clip\": a ~20 s voiced paper-collage clip around the real app recording, built for short attention."
+description: "Use for \"make a bug report video\", \"show the team the fix\", \"feature update clip\" or the recap film owed after 30 min of work: a short voiced Vox-style paper-collage clip around real app footage."
 source: local
 template_uses:
   skill-template: "0.6.9"
@@ -18,6 +18,9 @@ the proof. Built for a team with ADHD: no intro, no logo, colour carries the
 state. It owns the clip, not the fix, the recording (use the project's preview
 or walk tool) or the Slack post (sending under the operator's name needs their
 OK). Outsider-facing videos go to `vox-video` or `hyperframes` instead.
+
+A **recap film** (30 min of work since the last one) has its own story and
+folder: read [recap](references/recap.md) before N2.
 
 ## Skill Signature
 
@@ -42,6 +45,11 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   "not yet" part misleads the viewer. Note the second where each state shows.
 
   Example: `"rug" works on dev, "rugs" needs the release -> one recording typing both, rug at 1.0 s, rugs at 9.8 s`
+
+  Point at it: a bug scene stops on the failure and boxes it with `marks`, dashed
+  for something that should be there and is not. A cause or a fix is drawn as
+  `rows` of arrows, never told as code. A plan with no screen recording is
+  refused unless `no_ui` says why.
 
   Assert:
   - Each media scene names a file and a start second that shows its claim.
@@ -88,6 +96,9 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   its word. Log the spend (`farplane spend add`). Posting it to a person or a
   channel is the operator's call unless they already asked for it.
 
+  A bug or fix film also passes `report_video.py --blind FILM.mp4`: a fresh Claude
+  that sees only silent frames must name what is wrong and where.
+
   Assert:
   - The reply leads with the sheet, names the MP4 path, length, transcript match and spend.
 <!-- END FARPLANE_IMPORTANT_CHECKLIST -->
@@ -106,6 +117,7 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
 
 ## Reference Map
 
+- [recap](references/recap.md) - the film a thread owes after 30 min of work.
 - [plan](references/plan.md) - N2: plan.json schema, label sizes, the rug
   report example plan.
 

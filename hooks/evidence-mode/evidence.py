@@ -32,7 +32,7 @@ LINES = {
         "changed area's quick tests, then lead your reply with a visual: an embedded screenshot of anything visible, "
         "one raw clip (under 20 s) of a new feature or flow, or a chart or small diagram for nonvisual work, with "
         "the command output under it. Use the "
-        "project's walk, preview or screenshot tool; no hand-written recording scripts, no edited walkthroughs, "
+        "project's walk, preview or screenshot tool; no hand-written recording scripts, no edited walkthroughs (the 30-min recap film is the one exception), "
         "no re-runs of judges or benchmarks unless the task is the measurement; spend at most 5 min on proof."
     ),
     "asleep": (

@@ -1,9 +1,11 @@
-"""Does a finished work reply show the user a visual, and is a long thread due a recap clip?
+"""Does a finished work reply show the user a visual, and is the thread due a recap film?
 
 Shared by the Claude/Codex Stop gate and the Antigravity (Gemini) Stop hook. Kenji, 6 Dec
 2026: "visuals are very important for conveying information and should be on all threads,
 if thread is super long worth making a video". Measured that day: 19-20% of report-length
-T3 replies (23 Nov - 6 Dec) carried any image, clip or diagram.
+T3 replies (23 Nov - 6 Dec) carried any image, clip or diagram. Kenji, 22 Dec 2026: "i want all
+thread that has run something for more than 30 mins to always gen a video to summarize what it
+has worked on, kinda for teaching me what happened vox style".
 """
 from __future__ import annotations
 
@@ -27,13 +29,14 @@ VISUAL = re.compile(
     r"|```mermaid"
     r"|claude\.ai/\S*artifact")
 BARE_MEDIA = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|svg|mp4|mov|webm)\b")
-CLIP = re.compile(r"(?i)(?:!\[[^\]]*\]\([^)]+\.(?:mp4|mov|webm)\)|(?:^|[\s(])(?:/|~/)[^\s)`\"']+\.(?:mp4|mov|webm)\b)")
+# A recap film lives in a recaps/ folder, so a clip of one feature or bug never passes for it.
+RECAP_FILM = re.compile(r"(?i)/recaps/[^\n)`\"']+\.mp4\b")
 # Tools that put a visual in front of the user without a path in the reply (T3 inline render).
 SHOWN_TOOL = re.compile(r"html_render$")
 VISUAL_MARKER = "<!-- farplane-visual:v1 -->"
 RECAP_MARKER = "<!-- farplane-recap-video:v1 -->"
 MIN_REPORT_WORDS = 150   # a turn that only ran tools must say this much to count as a report
-RECAP_HOURS = 3.0        # one recap clip per this many hours of agent work
+RECAP_MINUTES = 30       # agent work since the last recap film (or the last ask for one)
 GAP_CAP_S = 300          # longer silences (Kenji away, overnight) are not work
 
 
@@ -81,8 +84,17 @@ def active_hours(stamps: list[str]) -> float:
     return sum(min(b - a, GAP_CAP_S) for a, b in zip(times, times[1:])) / 3600
 
 
-def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, hours: float,
-                  recaps: int, script: str, prior_embeds: set[str] | None = None,
+def recap_minutes(rows: list[tuple[str, str]]) -> float:
+    """Minutes of work since the last recap film or ask. `rows` are (timestamp, text) in order."""
+    since = 0
+    for idx, (_, text) in enumerate(rows):
+        if RECAP_MARKER in text or RECAP_FILM.search(text):
+            since = idx
+    return active_hours([stamp for stamp, _ in rows[since:]]) * 60
+
+
+def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, minutes: float,
+                  guide: str, prior_embeds: set[str] | None = None,
                   turn_start_ts: float | None = None) -> str | None:
     """The nudge for this stop, or None. Discussion replies (no work this turn) are exempt."""
     if not isinstance(final, str) or not final.strip():
@@ -92,7 +104,7 @@ def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, hou
     if not (edited or (tooled and (len(final.split()) >= MIN_REPORT_WORDS or mentions_unembedded_media or recycled))):
         return None
     need_visual = not (shown or (has_visual(final) and not recycled))
-    need_recap = hours >= RECAP_HOURS * (recaps + 1) and not CLIP.search(final)
+    need_recap = minutes >= RECAP_MINUTES and not RECAP_FILM.search(final)
     if not (need_visual or need_recap):
         return None
     lines = [f"#### Show it\n\n{VISUAL_MARKER}"]
@@ -117,9 +129,9 @@ def visual_reason(final: object, *, edited: bool, tooled: bool, shown: bool, hou
                 "like `00013.jpg` does not render. Keep the command output as the proof under it.")
     if need_recap:
         lines.append(
-            f"- **Long thread:** About {hours:.0f} h of work so far. Make a recap clip of 60 s or "
-            "less from the screenshots and clips this thread already has (no new recording, at "
-            f"most 10 min): `{script} OUT.mp4 --title \"<goal>\" SHOT::caption ...`. Put its path "
-            "at the top of the reply.")
+            f"- **Recap film:** About {minutes:.0f} min of work since the last one. Make the voiced "
+            f"Vox-style film that teaches the user what happened, as `{guide}` says, from pictures and "
+            "clips this thread already has. Render it in the background. Put its absolute path "
+            "(`~/.farplane/recaps/...`) at the top of the reply.")
     lines.append("- **Return:** The same reply with the visual added; do not mention this gate.")
     return "\n".join(lines)

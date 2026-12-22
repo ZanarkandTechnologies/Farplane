@@ -184,17 +184,26 @@ class DefaultChecksTests(unittest.TestCase):
                  "content": "Stop hook feedback:\n" + stop_gate.VISUAL_MARKER}}
         self.assertIsNone(self.visual_case("Shipped.", extra=[nudge]))
 
-    def test_a_long_thread_is_asked_for_one_recap_clip_per_three_hours(self):
-        result = self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=200)
+    def test_thirty_minutes_of_work_since_the_last_recap_film_asks_for_one(self):
+        # Kenji, 22 Dec 2026: "all thread that has run something for more than 30 mins to always gen a video".
+        shot, film = "Shipped. ![shot](/tmp/s.png)", "![recap](/Users/k/.farplane/recaps/2026-12-22-x/build/x.mp4)"
+        result = self.visual_case(shot, minutes=40)
         self.assertIn(stop_gate.RECAP_MARKER, result["reason"])
-        self.assertIn("recap_video.py", result["reason"])
-        self.assertIsNone(self.visual_case("Recap: /tmp/recap.mp4", minutes=200))
-        self.assertIsNone(self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=150))
-        # One clip was already asked for at 3 h: the next is due at 6 h, not now.
-        earlier = {"type": "user", "message": {"role": "user",
-                   "content": "Stop hook feedback:\n" + stop_gate.RECAP_MARKER}}
-        self.assertIsNone(self.visual_case("Shipped. ![shot](/tmp/s.png)", minutes=200,
-                                           before=[earlier]))
+        self.assertIn("references/recap.md", result["reason"])
+        self.assertTrue(stop_gate.RECAP_GUIDE.exists())
+        self.assertIsNone(self.visual_case(shot, minutes=20))
+        self.assertIsNone(self.visual_case(film, minutes=40))
+        # A clip of one feature is not the recap.
+        self.assertIsNotNone(self.visual_case("Clip: /tmp/demo.mp4", minutes=40))
+        # Asked, or shown, at 40 min: the clock starts again there.
+        at = "2026-12-06T09:40:30+00:00"
+        asked = {"type": "user", "timestamp": at, "message": {"role": "user",
+                 "content": "Stop hook feedback:\n" + stop_gate.RECAP_MARKER}}
+        shown = {"type": "assistant", "timestamp": at, "message": {"role": "assistant",
+                 "content": [{"type": "text", "text": film}]}}
+        for earlier in (asked, shown):
+            with self.subTest(earlier=earlier["type"]):
+                self.assertIsNone(self.visual_case(shot, minutes=40, before=[earlier]))
 
     def test_asleep_is_read_from_the_evidence_switch(self):
         with tempfile.TemporaryDirectory() as folder, \

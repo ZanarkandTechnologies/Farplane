@@ -216,14 +216,16 @@ visible change          -> embedded screenshot of the result (before + after if 
 new feature or flow     -> one raw clip under 20 s, or step screenshots
 nonvisual change        -> a chart of the before/after numbers or a small diagram
                            of what changed, then the command output that proves it
-long thread (3 h+ work) -> recap clip <= 60 s from shots it already has, <= 10 min:
-                           the qa skill's scripts/recap_video.py OUT.mp4 --title T SHOT::caption
+30 min+ of work         -> a voiced Vox-style recap film (<= 60 s) that teaches Kenji what
+ since the last film       happened, from pictures the thread already has: the report-video
+                           skill's references/recap.md, saved in ~/.farplane/recaps/
 outsider copy           -> outbound-check grade
 awake:  the one strongest proof above, at most 5 min of proof work
 asleep: every check and build of the changed area, step screenshots, the clip,
         before/after numbers for research
 never:  hand-written recording scripts (use the project's walk, preview or
-        screenshot tool), edited video except for content outsiders receive
+        screenshot tool), edited video except the recap film and
+        content outsiders receive
 ```
 
   - **PRs:** put the same proof (plus before/after metrics when a number

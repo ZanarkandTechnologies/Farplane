@@ -8,8 +8,8 @@ FARPLANE_STOP_CHECKS names them. The keep-working push (continuation) runs only
 while the evidence switch says the operator is asleep. A final that hands the
 user a menu of next steps goes back once per turn, awake or asleep, with no
 judge call. A work reply with no picture (screenshot, chart, diagram, clip) goes back
-once per turn, and a thread past each 3 h of work is asked for a recap clip. No
-completion authority.
+once per turn, and a thread with 30 min of work since its last recap film is asked
+for one. No completion authority.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ from final_response_gate import (  # noqa: E402
 import response_format  # noqa: E402
 from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, ends_on_menu  # noqa: E402,F401
 import thread_notes  # noqa: E402
-from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, _iso_ts, active_hours, embedded_paths, visual_reason  # noqa: E402
+from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, _iso_ts, embedded_paths, recap_minutes, visual_reason  # noqa: E402
 from placement import PLACED_MARKER, code_files, edited_paths, placement_reason  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
@@ -49,7 +49,7 @@ import evidence  # noqa: E402
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
 ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "placed", "continuation", "format"})
 DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"})
-RECAP_SCRIPT = ROOT / "skills" / "qa" / "scripts" / "recap_video.py"
+RECAP_GUIDE = ROOT / "skills" / "report-video" / "references" / "recap.md"
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
 COMMITS = re.compile(r"\bgit\b[^\n;|&]*\bcommit\b")
@@ -196,8 +196,8 @@ def _codex_role_text(row: dict) -> tuple[str, str] | None:
 
 
 def visual_gate(payload: dict) -> dict | None:
-    """Once per user turn, free: a work reply leads with a visual, and a long thread gets a
-    recap clip per 3 h of work (Kenji, 6 Dec 2026)."""
+    """Once per user turn, free: a work reply leads with a visual, and 30 min of work
+    since the last recap film gets a new one (Kenji, 6 and 22 Dec 2026)."""
     path = payload.get("transcript_path")
     if not isinstance(path, str):
         return None
@@ -230,11 +230,15 @@ def visual_gate(payload: dict) -> dict | None:
         entry = claude_entry(row) or _codex_role_text(row)
         if entry and entry[0] == "assistant":
             prior_embeds |= embedded_paths(entry[1])
-    stamps = [row["timestamp"] for _, row in rows if isinstance(row.get("timestamp"), str)]
+    timeline = []   # only feedback and the agent's own words count: a tool may print the marker or a film's path
+    for _, row in rows:
+        if isinstance(row.get("timestamp"), str):
+            entry = claude_entry(row) or _codex_role_text(row)
+            text = RECAP_MARKER if fed_back(row, RECAP_MARKER) else entry[1] if entry and entry[0] == "assistant" else ""
+            timeline.append((row["timestamp"], text))
     reason = visual_reason(
         payload.get("last_assistant_message"), edited=edited, tooled=tooled, shown=shown,
-        hours=active_hours(stamps), recaps=sum(fed_back(row, RECAP_MARKER) for _, row in rows),
-        script=str(RECAP_SCRIPT), prior_embeds=prior_embeds, turn_start_ts=turn_start_ts)
+        minutes=recap_minutes(timeline), guide=str(RECAP_GUIDE), prior_embeds=prior_embeds, turn_start_ts=turn_start_ts)
     return {"decision": "block", "reason": reason} if reason else None
 
 

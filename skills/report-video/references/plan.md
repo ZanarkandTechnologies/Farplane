@@ -11,8 +11,12 @@ kind: reference
 | --- | --- |
 | `slug` | MP4 file name |
 | `voice` | Gemini TTS voice, default `Charon` (about 2.8 words a second) |
+| `no_ui` | Only when there is no screen to record: why. Otherwise at least one scene's `media` is a video of the real screen |
 | `scenes[].say` | What the voice says in this scene: one or two short sentences |
 | `scenes[].media` | Optional `{src, from?, crop?}`: an image or a video (relative to plan.json); `from` is the start second, `crop` is ffmpeg `w:h:x:y`. Shown as a pasted photo on the right |
+| `scenes[].media` (a take) | `{take, from?, until?, marks?}`: a `capture_ui.mjs` folder, shown whole with the finger on it. `marks[]` is `{name, text, at?}`: a mark of that recording and what to call it (26 characters). The screen stops before the first mark's word, pushes in and boxes them: red in a `broken` take, green in a `fixed` one, dashed when the thing is missing |
+| `scenes[].rows[]` | A page of its own, up to 4 `{from, to, ok, at?, fixed?}`: two cards and an arrow. `ok: false` breaks off in red; `fixed` is the spoken word at which it turns green |
+| `local_voice` | Voice used where `treg` is missing, default `am_michael` |
 | `scenes[].labels[]` | Up to 4 `{text, size?: big \| mid \| small, fill?: red \| green \| amber \| ink, at?}`; `at` is the spoken word it lands on, else they land 0.45 s apart |
 | `scenes[].stamp` | Optional `{text, color: red \| green \| amber, at?, on_photo?}`: a rubber stamp slammed on, top left or over the photo |
 
