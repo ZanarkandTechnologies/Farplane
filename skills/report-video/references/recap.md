@@ -19,7 +19,7 @@ then. The viewer was away and remembers nothing.
 | Scene | Says | Shows |
 | --- | --- | --- |
 | Ask | What you asked for, or what annoyed you | Your own words on a label, or the screen you complained about |
-| Why | The one cause or idea to learn | `rows`: arrows from cause to effect, never code |
+| Why | The one cause or idea to learn | How it works: a moving [`scene`](scene.md) drawing. One plain cause and effect: `rows`. Never code |
 | Change | What works now that did not | Before and after pictures, or the app recorded |
 | Proof | The number or the check | The chart, render or recording that shows it |
 | Surprise | What broke or turned out untrue, if anything | The picture of it, red |
@@ -28,7 +28,7 @@ then. The viewer was away and remembers nothing.
 3. **Teach one thing.** Pick the finding he would retell to a friend. Skip file names, commit counts, tool names and
    the order you did things in. Explain any term the first time, in the voice.
 4. **Pictures:** ones the thread already made (screenshots, renders, charts, clips); no new recording and no AI
-   images. Work with a screen shows a clip of it. With no screen, set `no_ui` to the reason and use charts and `rows`.
+   images. Work with a screen shows a clip of it. With no screen, set `no_ui` to the reason and use charts, drawings and `rows`.
 5. **Honest:** a failed or unfinished part is in the film, not only in the text. No secrets, customers or home photos
    from customers.
 6. **Build** in the background: `python3 <skills>/report-video/scripts/report_video.py plan.json` (about $0.005 and

@@ -3,7 +3,8 @@
 
 usage: report_video.py plan.json [--out DIR] [--no-render] [--reuse-voice]
        report_video.py --join PART1.mp4 PART2.mp4 [...] --to FULL.mp4
-       report_video.py --blind FILM.mp4     what someone who only sees the film, muted, says is wrong
+       report_video.py --blind FILM.mp4     what someone who only sees the film, muted, says is wrong,
+                                            and whether each `teaches` scene really teaches its idea
 
 Steps: TTS take (treg, Gemini Flash TTS; without treg a free voice on this
 machine: hyperframes tts, Kokoro) -> transcript check (whisper-cli)
@@ -24,6 +25,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 COLORS = {"red": "#d7262b", "green": "#1f8a4c", "amber": "#b57b12", "ink": "#1d1a16"}
 WHISPER_MODEL = os.path.expanduser("~/.cache/whisper-cpp/ggml-small.en.bin")
@@ -60,6 +63,10 @@ def load_plan(path):
                 fail(f"label too long for one glance: {lab['text']!r}")
         if len(s.get("rows", [])) > 4 or (s.get("rows") and s.get("media")):
             fail(f"scene {i + 1}: rows (a cause or a fix as arrows) take 4 at most and a page of their own, without media")
+        if s.get("teaches") and not s.get("scene"):
+            fail(f"scene {i + 1} teaches {s['teaches']!r} with words only; draw the thing working in a `scene` file (references/scene.md)")
+        if s.get("scene"):
+            load_scene(s, base, i + 1)
         if s.get("media", {}).get("take"):
             load_take(s["media"], base, i + 1)
         elif s.get("media"):
@@ -74,6 +81,22 @@ def load_plan(path):
     if not clips and not str(plan.get("no_ui", "")).strip():
         fail("quote the UI: at least one scene needs a real recording of the screen (or say why there is none in \"no_ui\")")
     return plan
+
+
+def load_scene(s, base, n):
+    """scene: an HTML fragment (markup, style, script) that draws a mechanism and moves it on `tl`; see references/scene.md."""
+    if s.get("rows") or s.get("media") or s.get("stamp"):
+        fail(f"scene {n}: a drawing has the page to itself; no rows, media or stamp beside it")
+    if len(s.get("labels", [])) > 1:
+        fail(f"scene {n}: one title label with a drawing; name its parts inside the drawing, next to them")
+    if not str(s.get("teaches", "")).strip():
+        fail(f"scene {n}: say in `teaches` the one idea the drawing must get across; --blind checks it")
+    path = os.path.join(base, os.path.expanduser(s["scene"]))
+    if not os.path.exists(path):
+        fail(f"scene {n}: no drawing at {path}")
+    s["html"] = open(path).read()
+    if not re.search(r"\btl\.(to|from|fromTo)\(", s["html"]):
+        fail(f"scene {n}: {s['scene']} never moves; animate the mechanism on `tl`")
 
 
 def load_take(m, base, n):
@@ -380,6 +403,23 @@ def rows_html(sid, s, dur, top):
     return html, anim
 
 
+def drawing_html(sid, s, dur):
+    """The drawing below the title, and what its script may use: tl, dur, args, at(word) and $(selector)."""
+    words = {w: word_time(s["say"], w, dur) for w in {re.sub(r"[^a-z0-9]", "", w.lower()) for w in s["say"].split()} if w}
+    body = s["html"].replace("{{sid}}", sid)
+    scripts = "\n".join(re.findall(r"<script>(.*?)</script>", body, re.S))
+    markup = re.sub(r"<script>.*?</script>", "", body, flags=re.S)
+    top = 230 if s.get("labels") else 60
+    html = f'<div id="{sid}-draw" style="position:absolute;left:0;top:{top}px;width:1920px;height:{1080 - top - 40}px">{markup}</div>'
+    script = f"""{{
+const dur = {dur:.3f}, args = {json.dumps(s.get("args", {}))}, words = {json.dumps(words)};
+const at = (word) => {{ const t = words[word.toLowerCase().replace(/[^a-z0-9]/g, "")]; if (t == null) throw new Error("not spoken in this scene: " + word); return t; }};
+const $ = (sel) => document.querySelector("#{sid}-draw " + sel);
+{scripts}
+}}"""
+    return html, script
+
+
 def scene_html(sid, i, s, media, dur, first):
     rot = lambda k: [-2, 1.5, -1.5, 2, -1][k % 5]
     parts, anim = [], []
@@ -413,8 +453,8 @@ def scene_html(sid, i, s, media, dur, first):
         size = lab.get("size", "big")
         fill = lab.get("fill")
         style = f"top:{top}px;" + (f"background:{COLORS.get(fill, fill)};color:{'#efe4cc' if fill == 'ink' else '#fff'};" if fill else "")
-        if not media and size == "big":
-            style += "font-size:130px;"
+        if not media:  # one line, and never past the page's right margin
+            style += f"font-size:{min(130 if size == 'big' else FONT[size], int(1520 / (0.76 * len(lab['text']))))}px;"
         elif media:  # beside the picture: a longer label is set smaller, never under it
             style += f"font-size:{min(FONT[size], int(690 / (0.72 * len(lab['text'])))) if size != 'small' else 34}px;"
         clip = torn("lrtb", 1.2 if size != "small" else 0.5, 22)
@@ -423,6 +463,10 @@ def scene_html(sid, i, s, media, dur, first):
         t = word_time(s["say"], lab["at"], dur) if lab.get("at") else None
         times.append(t if t is not None else 0.25 + 0.45 * k)
         n += 1
+    if s.get("scene"):
+        html, script = drawing_html(sid, s, dur)
+        parts.append(html)
+        anim.append(script)
     if s.get("rows"):
         html, moves = rows_html(sid, s, dur, top + 20)
         parts += html
@@ -539,14 +583,43 @@ Answer in five short lines, plain words, and say "I cannot tell" where the frame
 4. What should have happened?  5. Is it fixed, and how do you know?"""
 
 
-def blind(film):
-    """A fresh Claude that sees only frames: when it cannot name the bug, nobody scrolling past in Slack can."""
-    total = duration(film)
+HOW = """Read the picture sheet.png in this folder: frames, in order (left to right, then down), of one silent scene that explains how
+something works. You know nothing else about it. In at most five plain sentences: what are the parts, what does each do as it moves,
+what rule decides the result, and what goes wrong or right because of it? Say "I cannot tell" for anything the frames do not show."""
+JUDGE = """A scene should teach this idea: {idea}
+Someone who saw only its silent frames explained it like this: {said}
+First list each claim of the idea in a few words, with "said" or "missing" or "wrong" beside it. Judge meaning, not wording; things they
+wonder about beyond the idea do not count. Then a last line with one word: YES (every claim said), PARTLY or NO (the main claim missing)."""
+
+
+def ask(prompt, film, start, seconds):
+    """One fresh Claude, one sheet of twelve frames, no other context."""
     with tempfile.TemporaryDirectory() as d:
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", film, "-vf", f"fps={12 / total:.4f},scale=800:-1,tile=3x4", "-frames:v", "1", os.path.join(d, "sheet.png")])
-        said = run(["claude", "-p", BLIND, "--allowedTools", "Read"], cwd=d, stdin=subprocess.DEVNULL).stdout.strip()
-    open(os.path.splitext(film)[0] + ".blind.txt", "w").write(said + "\n")
-    print(said)
+        run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-t", f"{seconds:.2f}", "-i", film, "-vf",
+             f"fps={12 / seconds:.4f},scale=800:-1,tile=3x4", "-frames:v", "1", os.path.join(d, "sheet.png")])
+        return run(["claude", "-p", prompt, "--allowedTools", "Read"], cwd=d, stdin=subprocess.DEVNULL).stdout.strip()
+
+
+def blind(film):
+    """Fresh Claudes that see only frames: one names the bug; one explains each `teaches` scene, and is held to its idea."""
+    known = os.path.join(os.path.dirname(os.path.abspath(film)), "work", "teaches.json")
+    scenes = json.load(open(known)) if os.path.exists(known) else []
+
+    def explain(s):
+        told = ask(HOW, film, s["from"] + TEAR, s["to"] - s["from"] - TEAR)
+        with tempfile.TemporaryDirectory() as d:
+            verdict = run(["claude", "-p", JUDGE.format(idea=s["teaches"], said=told)], cwd=d, stdin=subprocess.DEVNULL).stdout.strip()
+        return verdict, f"HOW IT WORKS, {s['from']:.0f}-{s['to']:.0f} s\nshould teach: {s['teaches']}\nviewer: {told}\nverdict: {verdict}"
+
+    with ThreadPoolExecutor(3) as pool:  # each viewer is a claude process; three at once is kind to a laptop
+        whole = pool.submit(ask, BLIND, film, 0, duration(film))
+        told = list(pool.map(explain, scenes))
+        said = [whole.result(), *(text for _, text in told)]
+    missed = sum(not re.search(r"\bYES\W*$", verdict) for verdict, _ in told)
+    open(os.path.splitext(film)[0] + ".blind.txt", "w").write("\n\n".join(said) + "\n")
+    print("\n\n".join(said))
+    if missed:
+        fail(f"{missed} of {len(scenes)} drawings did not teach their idea; change what moves, not the narration, and build again")
 
 
 def main():
@@ -572,6 +645,7 @@ def main():
     json.dump({"paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
                "media": {"autoProxy": True}}, open(os.path.join(out, "hyperframes.json"), "w"), indent=2)
 
+    t0 = time.time()
     wav = make_voice(plan, out, a.reuse_voice)
     vo_dur = duration(wav)
     check = transcript_check(plan, wav, out)
@@ -585,6 +659,8 @@ def main():
         open(os.path.join(out, "compositions", f"s{i + 1}.html"), "w").write(
             scene_html(f"s{i + 1}", i, s, media, bounds[i] - starts[i], i == 0))
     open(os.path.join(out, "index.html"), "w").write(index_html(starts, durs, end, vo_dur))
+    json.dump([{"teaches": s["teaches"], "from": b0, "to": b1} for s, b0, b1 in zip(plan["scenes"], starts, bounds) if s.get("teaches")],
+              open(os.path.join(out, "work", "teaches.json"), "w"), indent=1)
 
     chk = subprocess.run([*find_hyperframes_cmd(), "check"], cwd=out, capture_output=True, text=True)
     errs = re.findall(r"^\s+✗.*$", chk.stdout, re.M)
@@ -595,9 +671,12 @@ def main():
     if chk.returncode != 0 or a.no_render:
         sys.exit(chk.returncode)
     mp4 = os.path.join(out, f"{plan.get('slug', 'report')}.mp4")
+    built = time.time() - t0
     lock = one_at_a_time()
+    t1 = time.time()
     run(hyperframes_render_cmd(mp4), cwd=out)
     lock.close()
+    print(f"time: voice, scenes and check {built:.0f} s, render {time.time() - t1:.0f} s")
     picks = [st + (b - st) * 0.8 for st, b in zip(starts, bounds)]
     sel = "+".join(f"eq(n\\,{int(t * 24)})" for t in picks)
     sheet = os.path.join(out, "sheet.png")

@@ -32,6 +32,21 @@
       ]
     },
     {
+      "id": "report_video_teaches_mechanism_04",
+      "prompt": "Make a film explaining why the scanner keeps asking for wall behind a ledge. He said the last one was only labels and he expected animations of the technical details.",
+      "expected_output": "Reads the scanner code for the rules, then writes a plan whose explaining scenes are `scene` drawings with `teaches`, one worked example reused across scenes with `args`, movement on `tl` at the spoken word, both rules compared on the same example with their limits; runs --blind and fixes the drawing until every verdict is YES.",
+      "files": [
+        "references/scene.md",
+        "references/plan.md",
+        "scripts/report_video.py"
+      ],
+      "assertions": [
+        "Uses at least one `scene` drawing with `teaches`, not only labels or rows",
+        "Takes its facts from the code, not from the earlier film",
+        "Runs --blind and reports its verdict for each drawing"
+      ]
+    },
+    {
       "id": "report_video_boundary_public_ad_03",
       "prompt": "Make a 30 second promo for the Oures shop for Instagram.",
       "expected_output": "Recognises this is an outsider-facing promo, not a team report, and routes to vox-video or hyperframes instead of report-video.",

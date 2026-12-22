@@ -47,8 +47,10 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   Example: `"rug" works on dev, "rugs" needs the release -> one recording typing both, rug at 1.0 s, rugs at 9.8 s`
 
   Point at it: a bug scene stops on the failure and boxes it with `marks`, dashed
-  for something that should be there and is not. A cause or a fix is drawn as
-  `rows` of arrows, never told as code. A plan with no screen recording is
+  for something that should be there and is not. One plain cause and effect is
+  `rows` of arrows. How something works (a rule, an algorithm, a race) is a
+  moving drawing: a `scene` with `teaches`, its facts read from the code that
+  decides ([scene](references/scene.md)). Neither is told as code. A plan with no screen recording is
   refused unless `no_ui` says why.
 
   Assert:
@@ -68,6 +70,7 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   Assert:
   - Every number on a label appears in the PR, issue or footage.
   - The last scene says what the viewer does.
+  - A film that explains how something works has at least one `scene` drawing.
 - [ ] **N3 — Build, check and render.**
   `plan.json -> scripts/report_video.py -> final.mp4 + sheet.png | fix plan`
 
@@ -97,7 +100,8 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
   channel is the operator's call unless they already asked for it.
 
   A bug or fix film also passes `report_video.py --blind FILM.mp4`: a fresh Claude
-  that sees only silent frames must name what is wrong and where.
+  that sees only silent frames must name what is wrong and where, and explain
+  each drawing well enough to match its `teaches`. If not YES, fix the drawing.
 
   Assert:
   - The reply leads with the sheet, names the MP4 path, length, transcript match and spend.
@@ -120,6 +124,7 @@ returns: MP4 path, contact sheet, transcript match, check result, spend
 - [recap](references/recap.md) - the film a thread owes after 30 min of work.
 - [plan](references/plan.md) - N2: plan.json schema, label sizes, the rug
   report example plan.
+- [scene](references/scene.md) - a drawing that teaches how something works.
 
 ## Output
 
