@@ -312,7 +312,7 @@ def take_html(sid, m, s, dur):
     spot = lambda w, h: f"x: {right - 16 - WIN_W / 2 - w / 2 - 16:.0f}, y: {top + (WIN_H - h) / 2:.0f}, width: {w + 32:.0f}, height: {h + 32:.0f}"
     T = lambda t: (t - m["from"]) / m["rate"]
     html = [f'<div id="{sid}-mount" class="mount"><div id="{sid}-cam" class="cam" style="width:{W}px;height:{H}px;">'
-            f'<video id="{sid}-m" class="clip" data-start="0" data-duration="{dur:.3f}" src="{{src}}" muted playsinline></video>'
+            f'<video id="{sid}-m" class="clip" data-start="0" data-duration="{dur + TEAR:.3f}" src="{{src}}" muted playsinline></video>'
             f'<div id="{sid}-ring" class="ring"></div><div id="{sid}-dot" class="dot"></div></div>']
     anim = [f'gsap.set("#{sid}-mount", {{ {spot(W * z0, H * z0)} }});', f'gsap.set("#{sid}-cam", {{ scale: {z0:.4f} }});']
     if not m["taps"]:
@@ -391,7 +391,7 @@ def scene_html(sid, i, s, media, dur, first):
         anim += moves
     elif media:
         tag = (f'<img id="{sid}-m" src="{media["src"]}" alt="" />' if media["kind"] == "img" else
-               f'<video id="{sid}-m" class="clip" data-start="0" data-duration="{dur:.3f}" '
+               f'<video id="{sid}-m" class="clip" data-start="0" data-duration="{dur + TEAR:.3f}" '
                f'src="{media["src"]}" muted playsinline></video>')
         parts.append(f'<div id="{sid}-photo" class="photo">{tag}</div>')
         r = -3 if i % 2 == 0 else 2.5
