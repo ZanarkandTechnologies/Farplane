@@ -33,7 +33,7 @@ LABEL = "com.farplane.modal-spend-watch"
 PLIST = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
 LOG = Path.home() / ".farplane" / "logs" / "modal-spend-watch.log"
 SENDER = ROOT / "skills" / "notify" / "scripts" / "send_message.py"
-PROFILES = ["kenji", "kenjipcx"]  # Modal workspaces; kenji runs both Oures lanes (deploy/release.sh)
+PROFILES = ["kenji", "kenjipcx", "oures-team"]  # Modal workspaces; everything Oures runs in oures since 24 Dec 2026
 
 DAY_USD = 10.0        # a normal day is ~$2-5 (live scans + real builds on prod)
 DAY_STEP_USD = 10.0   # then again at every further $10
