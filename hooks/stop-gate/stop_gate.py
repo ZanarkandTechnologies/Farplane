@@ -49,7 +49,7 @@ import evidence  # noqa: E402
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
 ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "placed", "continuation", "format"})
 DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"})
-RECAP_GUIDE = ROOT / "skills" / "report-video" / "references" / "recap.md"
+RECAP_GUIDE = Path.home() / ".claude" / "skills" / "film" / "references" / "recap.md"  # the one film skill, owned by Oures
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
 COMMITS = re.compile(r"\bgit\b[^\n;|&]*\bcommit\b")

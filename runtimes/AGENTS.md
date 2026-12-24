@@ -217,7 +217,7 @@ new feature or flow     -> one raw clip under 20 s, or step screenshots
 nonvisual change        -> a chart of the before/after numbers or a small diagram
                            of what changed, then the command output that proves it
 30 min+ of work         -> a voiced Vox-style recap film (<= 60 s) that teaches Kenji what
- since the last film       happened, from pictures the thread already has: the report-video
+ since the last film       happened, from pictures the thread already has: the film
                            skill's references/recap.md, saved in ~/.farplane/recaps/
 outsider copy           -> outbound-check grade
 awake:  the one strongest proof above, at most 5 min of proof work
