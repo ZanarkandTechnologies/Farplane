@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""The one blocking Stop gate: spec, notes, menu, visual, placed, then the keep-working push.
+"""The one blocking Stop gate: finish, spec, notes, visual, placed.
 
-Each stop returns at most one block. By default no check polices the wording of
-an answer (Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont
-capture bottom line with the hooks"); the length and format checks run only when
-FARPLANE_STOP_CHECKS names them. The keep-working push (continuation) runs only
-while the evidence switch says the operator is asleep. A final that hands the
-user a menu of next steps goes back once per turn, awake or asleep, with no
-judge call. A work reply with no picture (screenshot, chart, diagram, clip) goes back
-once per turn, and a thread with 30 min of work since its last recap film is asked
-for one. No completion authority.
+Each stop returns at most one block. The finish check runs first, awake or asleep: a
+Claude judge sends the agent back when work is left or when it asks the user something it
+can settle itself (hooks/shared/finish_judge.py). By default no check polices the wording
+of an answer (Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont capture
+bottom line with the hooks"); length, format and the older Jev keep-working push run only
+when FARPLANE_STOP_CHECKS names them. A work reply with no picture (screenshot, chart,
+diagram, clip) goes back once per turn, and a thread with 30 min of work since its last
+recap film is asked for one. No completion authority.
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ for directory in (ROOT / "hooks" / "shared", ROOT / "hooks" / "continuation", RO
 
 from continuation import (  # noqa: E402
     bounded_rollout_lines, calls_tool, claude_entry, edits_files, evaluate_stop, last_turn_answer,
-    length_nudges_this_turn,
+    length_nudges_this_turn, message_text, own_words, redact,
 )
 from runtime_config import load_runtime_env  # noqa: E402
 from hook_delivery import report_gate_block  # noqa: E402
@@ -38,17 +37,15 @@ from final_response_gate import (  # noqa: E402
     configured_max_prose_words, gate_response,
 )
 import response_format  # noqa: E402
-from menu_ask import MENU_ASK, MENU_MARKER, MENU_NUDGE, ends_on_menu  # noqa: E402,F401
+from finish_judge import FINISH_MARKER, finish_reason  # noqa: E402
+from menu_ask import MENU_MARKER  # noqa: E402
 import thread_notes  # noqa: E402
 from visual_proof import RECAP_MARKER, SHOWN_TOOL, VISUAL_MARKER, _iso_ts, embedded_paths, recap_minutes, visual_reason  # noqa: E402
 from placement import PLACED_MARKER, code_files, edited_paths, placement_reason  # noqa: E402
 
-sys.path.insert(0, str(ROOT / "hooks" / "evidence-mode"))
-import evidence  # noqa: E402
-
 CHECKS_ENV = "FARPLANE_STOP_CHECKS"
-ALL_CHECKS = frozenset({"length", "spec", "notes", "menu", "visual", "placed", "continuation", "format"})
-DEFAULT_CHECKS = frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"})
+ALL_CHECKS = frozenset({"length", "spec", "notes", "finish", "visual", "placed", "continuation", "format"})
+DEFAULT_CHECKS = frozenset({"spec", "notes", "finish", "visual", "placed"})
 RECAP_GUIDE = Path.home() / ".claude" / "skills" / "film" / "references" / "recap.md"  # the one film skill, owned by Oures
 NOTES_MARKER = "<!-- farplane-notes:v1 -->"
 SPEC_MARKER = "<!-- farplane-spec:v1 -->"
@@ -146,22 +143,45 @@ def configured_checks(env: dict[str, str]) -> frozenset[str]:
     return frozenset(part.strip() for part in raw.split(",")) & ALL_CHECKS
 
 
-def menu_gate(payload: dict) -> dict | None:
-    """Once per user turn, free and without a judge: a final that hands the user a
-    menu of in-scope next steps goes back to rank and run them (6 Dec 2026)."""
-    if not ends_on_menu(payload.get("last_assistant_message")):
+def finish_gate(payload: dict, env: dict[str, str]) -> dict | None:
+    """A Claude judge reads the user's messages and the reply: is work left, or is the ask one
+    the agent can settle? Awake and asleep (Kenji, 25 Dec 2026)."""
+    final, path = payload.get("last_assistant_message"), payload.get("transcript_path")
+    if not isinstance(path, str) or not isinstance(final, str):
         return None
-    path = payload.get("transcript_path")
-    if isinstance(path, str):
-        lines, _ = bounded_rollout_lines(Path(path))
-        for line in reversed(lines):
+    asks: list[str] = []
+    pushes = work = 0
+    sent_back = False
+    for line in bounded_rollout_lines(Path(path))[0]:
+        try:
             row = json.loads(line)
-            entry = claude_entry(row) if isinstance(row, dict) else None
-            if entry and entry[0] == "user":
-                break
-            if fed_back(row, MENU_MARKER):
-                return None
-    return {"decision": "block", "reason": MENU_NUDGE}
+        except ValueError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        ask = user_text(row)
+        if ask is not None:
+            asks.append(ask)
+            pushes, work, sent_back = 0, 0, False
+        elif fed_back(row, "<!-- farplane-"):
+            pushes += fed_back(row, FINISH_MARKER) or fed_back(row, MENU_MARKER)
+            work, sent_back = 0, True
+        else:
+            work += calls_tool(row)
+    reason = finish_reason([redact(ask) for ask in asks[-3:]], redact(final), pushes=pushes, sent_back=sent_back, work=work,
+                           environ={**os.environ, **env}, session=str(payload.get("session_id") or ""))
+    return {"decision": "block", "reason": reason} if reason else None
+
+
+def user_text(row: dict) -> str | None:
+    """The user's words in a Claude or Codex row; None for any other row."""
+    entry = claude_entry(row)
+    if entry:
+        text = entry[1] if entry[0] == "user" else None
+    else:
+        role = _codex_role_text(row)
+        text = message_text(row["payload"]) if role and role[0] == "user" else None
+    return None if text is None else own_words(text) or text
 
 
 def tool_names(row: dict) -> list[str]:
@@ -267,14 +287,6 @@ def placed_gate(payload: dict) -> dict | None:
     return {"decision": "block", "reason": reason} if reason else None
 
 
-def operator_asleep() -> bool:
-    """Awake, the operator is there to say "continue"; a push only costs them a round."""
-    try:
-        return evidence.resolve()[0] == "asleep"
-    except Exception:
-        return False
-
-
 def jev_gate(payload: dict, checks: frozenset[str], env: dict[str, str], *,
              credential_child: bool = False) -> dict | None:
     provider = _provider_config(env)
@@ -314,6 +326,14 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
     if "length" not in checks:
         # No length check will block, so the keep-working push must not wait for one.
         payload = {**payload, LENGTH_CAPPED_KEY: True}
+    if "finish" in checks and not credential_child:
+        # First: a reply that goes back to work needs no picture or spec line yet.
+        try:
+            result = finish_gate(payload, env)
+        except (OSError, ValueError):
+            result = None
+        if result:
+            return result
     if "length" in checks and not credential_child:
         result = gate_response(payload, configured_max_prose_words(env),
                                configured_max_prose_lines(env))
@@ -333,13 +353,6 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
             result = None
         if result:
             return result
-    if "menu" in checks and not credential_child:
-        try:
-            result = menu_gate(payload)
-        except (OSError, ValueError):
-            result = None
-        if result:
-            return result
     if "visual" in checks and not credential_child:
         try:
             result = visual_gate(payload)
@@ -354,10 +367,8 @@ def run_gate(payload: dict, *, credential_child: bool = False) -> dict | None:
             result = None
         if result:
             return result
-    if "continuation" in checks and not credential_child and not operator_asleep():
-        checks -= {"continuation"}
     if checks & {"continuation", "format"}:
-        return jev_gate(payload, checks - {"length", "spec", "notes", "menu", "visual", "placed"}, env,
+        return jev_gate(payload, checks - {"length", "spec", "notes", "finish", "visual", "placed"}, env,
                         credential_child=credential_child)
     return None
 
@@ -367,8 +378,8 @@ def gate_name(reason: str) -> str:
         return "response-format"
     if NOTES_MARKER in reason:
         return "notes"
-    if MENU_MARKER in reason:
-        return "menu"
+    if FINISH_MARKER in reason or MENU_MARKER in reason:
+        return "finish"
     if VISUAL_MARKER in reason:
         return "visual"
     if PLACED_MARKER in reason:

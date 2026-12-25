@@ -12,73 +12,90 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("stop_gate_defaults", ROOT / "hooks/stop-gate/stop_gate.py")
 stop_gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stop_gate)
+import finish_judge  # noqa: E402  (on the path once the gate has loaded)
 
 
 class DefaultChecksTests(unittest.TestCase):
     def test_by_default_no_check_polices_the_wording(self):
         # Kenji, 17 Nov 2026: "cover the topline in the agents.md and dont cature
         # bottom line with the hooks" (1,112 length and format send-backs that week).
-        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "menu", "visual", "placed", "continuation"}))
+        self.assertEqual(stop_gate.configured_checks({}), frozenset({"spec", "notes", "finish", "visual", "placed"}))
         payload = {"hook_event_name": "Stop", "last_assistant_message": "word " * 600}
         with patch.object(stop_gate, "load_runtime_env", return_value={}), \
-                patch.object(stop_gate, "operator_asleep", return_value=False), \
                 patch.object(stop_gate, "jev_gate") as jev:
             self.assertIsNone(stop_gate.run_gate(payload))
         jev.assert_not_called()
 
-    def test_keep_working_push_runs_only_while_the_operator_is_asleep(self):
-        payload = {"hook_event_name": "Stop", "last_assistant_message": "word " * 600}
-        with patch.object(stop_gate, "load_runtime_env", return_value={}), \
-                patch.object(stop_gate, "operator_asleep", return_value=True), \
-                patch.object(stop_gate, "jev_gate", return_value=None) as jev:
-            stop_gate.run_gate(payload)
-        sent, checks = jev.call_args.args[0], jev.call_args.args[1]
-        self.assertEqual(checks, frozenset({"continuation"}))
-        # No length check will block, so the push must not wait for one.
-        self.assertTrue(sent[stop_gate.LENGTH_CAPPED_KEY])
+    def finish_case(self, final, answer, *, rows=()):
+        """Run the finish gate on a transcript with the judge's answer fixed."""
+        path = Path(tempfile.mkdtemp()) / "t.jsonl"
+        path.write_text("\n".join(json.dumps(row) for row in (
+            {"type": "user", "origin": {"kind": "human"}, "message": {"role": "user", "content": "build it"}},
+            *rows)) + "\n")
+        with patch.object(finish_judge, "judge", return_value=answer) as judge, \
+                patch.object(finish_judge, "append_decision"), patch.object(finish_judge, "report_outage"):
+            result = stop_gate.finish_gate({"last_assistant_message": final, "transcript_path": str(path)}, {})
+        return result, judge
 
-    def test_a_menu_ending_goes_back_once_without_a_judge(self):
-        # Kenji, 6 Dec 2026: rank the options and run them; ask only for design or big money.
+    def test_a_needless_ask_or_unfinished_reply_goes_back_with_the_next_action(self):
+        # Kenji, 25 Dec 2026: "claude would frequently not do the work or keep asking me stupid questions".
+        for verdict in ("needless_ask", "unfinished"):
+            result, judge = self.finish_case("Waiting on Kenji: [live] say merge", {
+                "user": "act", "verdict": verdict, "do": "Merge #4322 into dev."})
+            self.assertEqual(stop_gate.gate_name(result["reason"]), "finish")
+            self.assertIn("Merge #4322 into dev.", result["reason"])
+            self.assertIn("not the user's yes", result["reason"])
+            self.assertEqual(judge.call_args.args[0], ["build it"])
+        self.assertIsNone(self.finish_case("Done.", {"user": "act", "verdict": "ok", "do": ""})[0])
+
+    def test_the_finish_push_repeats_only_after_real_work_and_never_a_third_time(self):
+        # Kenji, 17 Nov 2026: "im sick and tired of multiple rehooks".
+        bad = {"user": "act", "verdict": "unfinished", "do": "Fix it."}
+        def back(marker):
+            return {"type": "user", "isMeta": True, "message": {
+                "role": "user", "content": "Stop hook feedback:\n" + marker}}
+        tool = {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+        push = back(finish_judge.FINISH_MARKER)
+        for rows, blocked in (([push], False), ([push, tool, tool, tool], True),
+                              ([push, tool, tool, tool, push, tool, tool, tool], False),
+                              ([back(stop_gate.VISUAL_MARKER), tool], False)):
+            with self.subTest(rows=len(rows)):
+                result, judge = self.finish_case("Half done.", bad, rows=rows)
+                self.assertEqual(bool(result), blocked)
+                self.assertEqual(judge.called, blocked)
+
+    def test_without_the_judge_only_a_plain_untagged_menu_goes_back(self):
         menus = [
             "Want me to test-run `--agentic-loop` on `j57az7h2` now, or add that top-down plan check first?",
             "Done with the parser.\n\nShould I wire it into the CLI next?",
-            "Two options: A or B. Which one first?",
-            # A bare Waiting-on line hid 6 of 19 missed menus (6 Dec 2026 thread review).
             "Waiting on Kenji: fix those two here, or archive and leave them?",
-            "OK to record new saved-room answers (item 1)?",
-            # A reason word without the tag, and a tag that is not a STOP reason (21 Dec 2026).
-            "Waiting on Kenji: approve the $12 GPU run?",
-            "Waiting on Kenji: [feature] should I add the `dupe` mode to the MCP search?",
         ]
         plain = [
             "Shipped the parser; 41 tests pass.",
-            "Two hero directions are on the board.\nWaiting on Kenji: [design] which look should the hero design take, A or B?",
             "Waiting on Kenji: [spend] approve the $12 GPU run?",
-            # Sent back on 20 Dec only because "allowance" was not on the old keyword list.
-            "**Waiting on Kenji:** [spend] OK to run auto-fix on `oures-vps` on your Codex allowance?",
             "Waiting on Kenji (data loss): OK to trim the old job history?",
         ]
         for final, blocked in [(m, True) for m in menus] + [(p, False) for p in plain]:
-            payload = {"hook_event_name": "Stop", "last_assistant_message": final}
-            with self.subTest(final=final), \
-                    patch.object(stop_gate, "load_runtime_env", return_value={}), \
-                    patch.object(stop_gate, "operator_asleep", return_value=False), \
-                    patch.object(stop_gate, "jev_gate", return_value=None) as jev:
-                result = stop_gate.run_gate(payload)
-                self.assertEqual(bool(result), blocked)
-                jev.assert_not_called()
-                if blocked:
-                    self.assertEqual(stop_gate.gate_name(result["reason"]), "menu")
+            with self.subTest(final=final):
+                self.assertEqual(bool(self.finish_case(final, None)[0]), blocked)
 
-    def test_the_menu_gate_asks_once_per_user_turn(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "t.jsonl"
-            path.write_text("\n".join(json.dumps(row) for row in [
-                {"type": "user", "message": {"role": "user", "content": "build it"}},
-                {"type": "user", "message": {"role": "user", "content": "Stop hook feedback:\n" + stop_gate.MENU_NUDGE}},
-            ]) + "\n")
-            payload = {"last_assistant_message": "Should I run it now?", "transcript_path": str(path)}
-            self.assertIsNone(stop_gate.menu_gate(payload))
+    def test_kenji_is_told_once_when_the_judge_keeps_failing(self):
+        # The last judge ran out of credit on 25 Nov 2026 and nobody saw it for a month.
+        with tempfile.TemporaryDirectory() as home, \
+                patch.object(finish_judge, "farplane_home", return_value=Path(home)), \
+                patch.object(finish_judge.subprocess, "Popen") as send:
+            state = Path(home) / "state" / "stop-gate"
+            state.mkdir(parents=True)
+            row = lambda verdict: json.dumps({"check": "finish", "verdict": verdict}) + "\n"
+            log = state / "decisions.jsonl"
+            log.write_text(row("ok") + row("unavailable") * 9)
+            finish_judge.report_outage()
+            send.assert_not_called()
+            log.write_text(row("ok") + row("unavailable") * 10)
+            finish_judge.report_outage()
+            finish_judge.report_outage()
+            send.assert_called_once()
 
     def visual_case(self, final, *, tool="Edit", minutes=0, extra=(), before=()):
         """A transcript: the user's ask, one tool call, then `minutes` of 1-minute rows."""
@@ -204,15 +221,6 @@ class DefaultChecksTests(unittest.TestCase):
         for earlier in (asked, shown):
             with self.subTest(earlier=earlier["type"]):
                 self.assertIsNone(self.visual_case(shot, minutes=40, before=[earlier]))
-
-    def test_asleep_is_read_from_the_evidence_switch(self):
-        with tempfile.TemporaryDirectory() as folder, \
-                patch.object(stop_gate.evidence, "STATE", Path(folder)):
-            for mode, asleep in (("asleep", True), ("awake", False)):
-                (Path(folder) / "mode").write_text(mode + "\n")
-                self.assertEqual(stop_gate.operator_asleep(), asleep)
-        with patch.object(stop_gate.evidence, "resolve", side_effect=OSError):
-            self.assertFalse(stop_gate.operator_asleep())
 
 
 if __name__ == "__main__":

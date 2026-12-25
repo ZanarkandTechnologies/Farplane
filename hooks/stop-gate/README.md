@@ -1,6 +1,6 @@
 # Stop gate
 
-- **Event:** `Stop` (five-second timeout).
+- **Event:** `Stop` (ten-second timeout).
 - **Entrypoint:** `stop_gate.py`.
 - **Purpose:** The one blocking Stop handler. It returns at most one block per
   stop. It cannot certify Goal or ticket completion.
@@ -17,12 +17,21 @@ turns were sent back twice or more, because each check took its own round.
 | --- | --- | --- |
 | Spec line | On | A turn committed code and touched no owner document; one ask per turn. Commits in `~/.farplane/memory` (research notes) do not count |
 | Notes size | On | The thread notes would be cut at the next context reset; one ask per turn |
-| Menu ask | On, awake or asleep | The answer ends by asking the user to pick a next step or its order ("Want me to…", "Should I…", "X or Y first?") (also "OK to…", "Ready for me to…", "Which do you want…"), unless a `Waiting on Kenji:` line opens with its STOP reason as a tag, `[design]`, `[spend]`, `[data loss]`, `[publish]`, `[live]` or `[login]`. The agent judges the reason; the check only looks for the tag, which replaced a keyword list that sent back real asks worded another way (21 Dec 2026). A bare Waiting-on line with options counts as a menu (6 of 19 missed menus hid behind one, 6 Dec 2026 thread review); Gemini (Antigravity) threads run the same check from `hooks/shared/menu_ask.py` in their Stop hook; one ask per user turn, a fixed text check with no judge call. Kenji, 6 Dec 2026: rank the options and run them, ask only for design or big money |
+| Finish | On, awake or asleep, runs first | A Claude judge ([`finish_judge.py`](../shared/finish_judge.py), Sonnet through `claude -p` on the subscription, about 2 s) reads the user's last three messages and the reply. It sends the agent back, naming the next action, when work the user asked for is left and nothing outside blocks it, or when the reply asks for something the agent can settle; a `[live]` or `[design]` tag alone proves nothing. A question-only message is always let through once answered. It never pushes an agent to message outsiders, release, delete data, change the live database, spend over $1 or use Codex. One push per user message, a second only after 3 or more tool calls. If the judge cannot answer, the fixed menu text check ([`menu_ask.py`](../shared/menu_ask.py)) runs instead, and 10 failures in a row send Kenji one Telegram message that day. Every verdict is logged in `~/.farplane/state/stop-gate/decisions.jsonl` (`"check": "finish"`). Gemini threads run the same judge |
 | Visual | On, awake or asleep | A turn that edited files, ran tools and wrote 150+ words, or ran tools and named a bare image/clip filename without embedding it ends with no fresh embedded picture (`![caption](/abs/path.png)`), absolute video clip path, Mermaid diagram, artifact link, or `html_render` call this turn: it goes back once per user turn to lead with one (bare `.jpg`/`.png` text mentions never count, 15 Dec 2026; recycling an image path already shown in an earlier turn without regenerating it also goes back once, 16 Dec 2026). A thread with 30 min of work since its last recap film (row-to-row gaps capped at 5 min) is asked once for a voiced Vox-style film that teaches what happened, made as `~/.claude/skills/film/references/recap.md` (the one film skill, linked from the Oures repo) says; only an `.mp4` in a `recaps/` folder counts (Kenji, 22 Dec 2026: "all thread that has run something for more than 30 mins to always gen a video ... vox style"; it was a silent captioned slideshow per 3 h before). Gemini threads run the same rules from `hooks/shared/visual_proof.py`. Kenji, 6 Dec 2026: "visuals are very important for conveying information and should be on all threads, if thread is super long worth making a video"; 19–24% of report replies carried a visual the weeks before |
 | Placed | On, awake or asleep | A turn that changed repo source code or an agent prompt file (not docs, tests, or throwaway `/tmp`/`scratchpad`/`.farplane` scripts), or whose reply explicitly reports or proposes a PR, commit, rule, or prompt change (never passive filename, hex-color, or open-PR mentions), ends with no `Placed:` line: it goes back once per user turn to add one per change, `<change> -> <layer and file>; not <next-best layer> because <why>`, using the layers of "Right owner, right layer" in the global rules. Shared with other hooks from `hooks/shared/placement.py`. Kenji asked "where does rule stay? in the agent prompt right? why not other owners? is this in the right layer of abstraction?" about 60 times in 15 Rooms threads, 24 Nov to 8 Dec 2026; tightened 9 Dec 2026 after passive mentions caused 68 of 95 (72%) fires |
-| Continuation (keep-working push) | On, asleep only | The evidence switch (`hooks/evidence-mode/evidence.py`) says asleep; one push per user turn. Awake, the operator is there to say "continue" |
+| Continuation (Jev keep-working push) | Off | Only when `FARPLANE_STOP_CHECKS` names `continuation`; Finish replaced it on 25 Dec 2026 |
 | Length | Off | Only when `FARPLANE_STOP_CHECKS` names `length` |
 | Response format | Off | Only when `FARPLANE_STOP_CHECKS` names `format` |
+
+**Why Finish (25 Dec 2026).** Kenji: "claude would frequently not do the work or keep
+asking me stupid questions". Of 244 stops he had to push on, 18 to 25 Dec, 135 were
+avoidable: 73 needless asks and 62 replies with work left. The old menu check caught 5
+of them, because any tag passed it. The old keep-working push ran only while he slept,
+and its paid judge had been out of credit since 25 Nov with nobody told. On those stops
+the new judge catches 61 of the 90 that followed a request and wrongly pushes 12 of 90
+good replies (unseen third: 20 of 29, and 2 of 26). The rest followed a question, where
+the global rules say to answer and stop.
 
 The answer rules themselves live in `runtimes/AGENTS.md` (Output Formatting).
 The sections below describe each check as it behaves when it is on.
@@ -30,7 +39,7 @@ The sections below describe each check as it behaves when it is on.
 | Order | Check | How | Blocks when |
 | --- | --- | --- | --- |
 | 1 | Length | Deterministic ([`farplane_response.py`](../../bin/core/farplane_response.py)) | Prose is over the word or line limit |
-| 2 | Continuation | Haiku reader's blocker facts, then Jev `nudge` and `proposal` scores ([`continuation.py`](../continuation/continuation.py)) | The answer stops on a blocker the agent can clear itself (not on a plan or decision question), `nudge` ≥ 0.5, or `proposal` ≥ 0.5: it offers a next step it could take itself that adds value to the user's goal and needs nothing from the user; one continuation nudge per user turn, and only while the evidence switch says asleep |
+| 2 | Continuation | Haiku reader's blocker facts, then Jev `nudge` and `proposal` scores ([`continuation.py`](../continuation/continuation.py)) | The answer stops on a blocker the agent can clear itself (not on a plan or decision question), `nudge` ≥ 0.5, or `proposal` ≥ 0.5: it offers a next step it could take itself that adds value to the user's goal and needs nothing from the user; one continuation nudge per user turn |
 | 3 | Response format | Jev `shape`, `gap::<section>` and `visible_feature` scores, the Haiku reader check ([`reader_check.py`](../shared/reader_check.py)), and fixed rules ([`response_format.py`](../shared/response_format.py)) | The reader says the answer misses the user, a gap of the chosen shape scores ≥ 0.6, a file is named by a relative path, a new feature has no video, or a completed change that edited files cites nothing |
 
 Continuation and format share one Jev request. Format nudges at most once per

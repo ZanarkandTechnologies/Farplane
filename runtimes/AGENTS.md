@@ -313,7 +313,11 @@ Load the owning skill before improvising when a trigger matches:
 - **Waiting on the user:** Only for a STOP condition in `Interpret intent and
   authority`. End with one line `Waiting on Kenji: [<reason>] <the one action>`,
   reason = design | spend | data loss | publish | live | login (a sign-in only
-  Kenji can do); if none truly fits, decide and do it. Then pin the
+  Kenji can do); if none truly fits, decide and do it. Never a reason: merging
+  your finished work to dev, runs up to $1 or on the Claude subscription,
+  internal formats, reversible settings, or the next step of what he asked. A
+  request ends finished, never at a diagnosis, a plan or a failed check (Kenji,
+  25 Dec 2026; the stop gate's judge sends these back). Then pin the
   thread in Claude (`mcp__ccd_sidebar__set_pinned`, `self`; unpin at next
   message), and if the answer lands outside chat (PR merge, push, file), start a
   background until-loop so you resume within a minute.
