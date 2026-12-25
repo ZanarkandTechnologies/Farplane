@@ -7,7 +7,7 @@ name: Disk space watch
 kind: cron
 status: active
 runtime: t3
-runtime_task: scheduled-task:3046efcd-59f0-4dd7-ab70-dcd82777b837
+runtime_task: scheduled-task:c258c994-5dba-4c30-8103-3fc6898feddb
 target:
   workspace: /Users/kenjipcx/Zanarkand Technologies/projects/Farplane
 schedule:
@@ -28,6 +28,10 @@ read higher than what deleting would free.
 
 Limit: it runs only while T3 Code runs, and an hourly check can miss a fast
 drop (7 GB went in half an hour on 25 Dec); the 40 GB line leaves room for that.
+
+The task is bound to one thread (Haiku) that works in this checkout. Do not make
+it open a new thread per run: T3 then prepares a worktree first, and both tries
+on 25 Dec were still doing that minutes later.
 
 Check the phone route: `python3 bin/disk-space-watch.py --test`. See the first
 message without sending: `--free-gb 9`. State:
