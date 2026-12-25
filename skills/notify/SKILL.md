@@ -1,6 +1,6 @@
 ---
 name: notify
-description: "Use for \"message me\", \"ping me on Telegram\", \"send this for review\" or \"call me about this\": one phone-readable Telegram message or a bounded reminder call to Kenji, with a delivery receipt."
+description: "Use for \"message me\", \"ping me on Telegram\", \"WhatsApp me\", \"what came in on WhatsApp\" or \"call me about this\": one Telegram or WhatsApp message or a reminder call to Kenji, or his saved WhatsApp, with a receipt."
 source: local
 department: operations
 capability:
@@ -23,6 +23,9 @@ channel and returns a receipt.
 
 Channels: `telegram` (default) sends through the bunker's Telegram gateway,
 which stores a reply route so Kenji's answer returns to the source thread.
+`whatsapp` sends from Kenji's second WhatsApp account to his main one through
+the relay on the home box (`kenji-jetson`, [whatsapp relay](references/whatsapp-relay.md)),
+which also saves what his main account receives, readable with `wa-relay read`.
 `call` dispatches the LiveKit phone agent whose worker lives in
 `/Users/kenjipcx/Zanarkand Technologies/projects/Farplane-UI-v2/apps/phone-chaser`
 (resolved through `farplane ui link`).
@@ -37,7 +40,7 @@ log, or chat.
 
 ```text
 notify(intent: feedback_request | automation_status | blocker | artifact_ready | review_request | reminder,
-       channel?: telegram | call, body?, original_source_url?, media_paths?, thread_id?, policy_receipt?)
+       channel?: telegram | whatsapp | call, body?, original_source_url?, media_paths?, thread_id?, policy_receipt?)
   -> sent_message | dispatch_receipt | fallback_report
 reads: caller artifact, CODEX_THREAD_ID or caller thread id, runtime env or private config
 does: writes a phone-readable body or a short call script, sends through the gateway or LiveKit
@@ -52,7 +55,9 @@ returns: message id + delivery kind + route, or dispatch id + room, or the exact
   `request -> channel + recipient + view_mode | fallback_report`
 
   Rule: `channel := call` only on an explicit call request or a policy receipt;
-  otherwise `telegram`. `view_mode := inline_summary | phone_openable_link |
+  `whatsapp` when Kenji or the caller asks for WhatsApp; otherwise `telegram`.
+  WhatsApp messages are one-way (no reply route), so a decision that must
+  return to a thread goes on Telegram. `view_mode := inline_summary | phone_openable_link |
   fallback_only`. Every Telegram message carries a labeled phone-openable
   original (task, brief, or source page); a local filesystem path alone is not
   reviewable, so include the deciding excerpt or report a fallback.
@@ -88,6 +93,9 @@ returns: message id + delivery kind + route, or dispatch id + room, or the exact
   returns a message id and delivery kind. Missing credentials: see
   [configuration](references/telegram-configuration.md), keep the local
   artifact, and report the fallback.
+
+  whatsapp: `scripts/send_message.py --channel whatsapp --text ...` (`--photo`
+  works too); same receipt rule, from the relay's returned message id.
 
   Assert:
   - A drafted body, named file, or intended command is never reported as sent.
@@ -137,6 +145,8 @@ returns: message id + delivery kind + route, or dispatch id + room, or the exact
   artifact-ready, and blocker calibration plus send commands.
 - [telegram configuration](references/telegram-configuration.md) - N3 when
   credentials are missing.
+- [whatsapp relay](references/whatsapp-relay.md) - WhatsApp send, read,
+  linking, deploy and recovery on the home box.
 - [call setup](references/call-setup.md) - N4 for setup, providers, deployment,
   and review-call compile and gateway binding.
 

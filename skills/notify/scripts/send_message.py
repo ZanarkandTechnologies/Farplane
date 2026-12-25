@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Send a replyable Telegram message through the local Farplane gateway."""
+"""Send Kenji a message: replyable Telegram through the local Farplane gateway, or WhatsApp through the
+home-box relay (skills/notify/scripts/whatsapp-relay), which only ever messages Kenji's main account."""
 
 from __future__ import annotations
 
@@ -107,8 +108,36 @@ def gateway_send(args: argparse.Namespace, message: str) -> int:
     return result.returncode
 
 
+def whatsapp_send(args: argparse.Namespace, message: str) -> int:
+    """Hand the message to the relay on the home box over ssh; text goes on stdin, never into a command line."""
+    host = args.whatsapp_host
+    relay = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, "~/.local/bin/wa-relay", "send"]
+    if args.photo:
+        photo = Path(args.photo).expanduser().resolve()
+        remote = f"/tmp/wa-relay-{os.getpid()}{photo.suffix.lower()}"
+        copied = subprocess.run(["scp", "-q", "-o", "BatchMode=yes", str(photo), f"{host}:{remote}"], check=False)
+        if copied.returncode != 0:
+            print(f"WhatsApp not sent: could not copy the photo to {host}", file=sys.stderr)
+            return copied.returncode
+        relay += ["--image", remote]
+    result = subprocess.run(relay, input=message, text=True, capture_output=True, check=False)
+    if args.photo:
+        subprocess.run(["ssh", "-o", "BatchMode=yes", host, "rm", "-f", remote], check=False)
+    if result.returncode != 0:
+        print(f"WhatsApp not sent: {result.stderr.strip() or result.stdout.strip()}", file=sys.stderr)
+        return result.returncode or 1
+    print(f"WhatsApp message sent via {host}: {result.stdout.strip()}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--channel", default="telegram", choices=["telegram", "whatsapp"])
+    parser.add_argument(
+        "--whatsapp-host",
+        default=os.environ.get("FARPLANE_WHATSAPP_HOST", "kenji-jetson"),
+        help="ssh host running the WhatsApp relay",
+    )
     parser.add_argument("--text")
     parser.add_argument("--file")
     parser.add_argument("--photo", help="PNG or JPEG to send through Telegram sendPhoto")
@@ -130,8 +159,11 @@ def main() -> int:
 
     message = read_message(args)
     if not message.strip():
-        print("Refusing to send an empty Telegram message.", file=sys.stderr)
+        print("Refusing to send an empty message.", file=sys.stderr)
         return 2
+
+    if args.channel == "whatsapp":
+        return whatsapp_send(args, message.strip())
 
     if not args.raw_telegram:
         return gateway_send(args, message.strip())
